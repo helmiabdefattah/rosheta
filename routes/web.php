@@ -167,6 +167,9 @@ Route::middleware('auth:client')->prefix('client')->name('client.')->group(funct
     // Reviews
     Route::post('/reviews', [App\Http\Controllers\ClientReviewController::class, 'store'])->name('reviews.store');
 
+    // My pregnancy: today's figures from the doctor's file + a due-date calculator.
+    Route::get('/pregnancy', [App\Http\Controllers\ClientPregnancyController::class, 'index'])->name('pregnancy.index');
+
     // Home nurse requests
     Route::get('/nurse-requests', [App\Http\Controllers\ClientNurseRequestController::class, 'index'])->name('nurse-requests.index');
     Route::get('/nurse-visits', [App\Http\Controllers\ClientNurseRequestController::class, 'visitsList'])->name('nurse-visits.index');
@@ -612,6 +615,11 @@ Route::prefix('practice')->name('practice.')->group(function () {
         // per-visit fetal/maternal data (women's clinics only).
         Route::post('/appointments/{appointment}/pregnancy/record', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'storeRecord'])->name('pregnancy.record.store');
         Route::post('/appointments/{appointment}/pregnancy/visit', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'storeVisit'])->name('pregnancy.visit.store');
+        // Ultrasound findings log + reminders to the patient through the app.
+        Route::post('/appointments/{appointment}/pregnancy/ultrasounds', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'storeUltrasound'])->name('pregnancy.ultrasounds.store');
+        Route::delete('/appointments/{appointment}/pregnancy/ultrasounds/{ultrasound}', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'destroyUltrasound'])->name('pregnancy.ultrasounds.destroy');
+        Route::post('/appointments/{appointment}/pregnancy/reminders', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'storeReminder'])->name('pregnancy.reminders.store');
+        Route::delete('/appointments/{appointment}/pregnancy/reminders/{reminder}', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'cancelReminder'])->name('pregnancy.reminders.cancel');
 
         // Setup: clinical templates & custom examination fields.
         Route::get('/setup', [App\Http\Controllers\Clinic\SetupController::class, 'index'])->name('setup.index');

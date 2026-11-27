@@ -76,6 +76,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/medical-test-offers', [OfferController::class, 'medicalTestOffersList']);
         Route::get('/labs', [OfferController::class, 'labList']);
 
+        // Pregnancy follow-up (as the doctor dated it) + due-date calculator.
+        Route::get('/pregnancy', [\App\Http\Controllers\Api\PregnancyController::class, 'show']);
+        Route::get('/pregnancy/calculate', [\App\Http\Controllers\Api\PregnancyController::class, 'calculate']);
+
         Route::get('/client/addresses', [ClientAddressController::class, 'index']);
         Route::post('/client-addresses', [ClientAddressController::class, 'store']);
         Route::put('/client-addresses/{id}', [ClientAddressController::class, 'update']);
