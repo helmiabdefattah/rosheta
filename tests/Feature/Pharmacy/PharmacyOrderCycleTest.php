@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Notifications\NewClientRequestNotification;
 use App\Notifications\OfferAcceptedNotification;
 use App\Notifications\OfferCreatedNotification;
+use App\Notifications\OfferNotChosenNotification;
 use App\Notifications\OrderPaidNotification;
 use App\Notifications\OrderStatusUpdatedNotification;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -107,6 +108,13 @@ class PharmacyOrderCycleTest extends TestCase
         $this->assertSame(2, (int) $order->lines->first()->quantity);
         Notification::assertSentTo($staffA, OfferAcceptedNotification::class);
         Notification::assertNotSentTo($staffB, OfferAcceptedNotification::class);
+        // The losing pharmacy is told its offer was closed — without the winner's details.
+        Notification::assertSentTo($staffB, OfferNotChosenNotification::class,
+            fn ($n) => $n->offer->id === $offerB->id && $n->reason === OfferNotChosenNotification::REASON_OTHER_CHOSEN);
+        Notification::assertNotSentTo($staffA, OfferNotChosenNotification::class);
+        $data = (new OfferNotChosenNotification($offerB->fresh()))->toArray($staffB);
+        $this->assertStringNotContainsString('Pharmacy A', json_encode($data, JSON_UNESCAPED_UNICODE));
+        $this->assertStringContainsString('#'.$request->id, $data['message_en']);
 
         // The request leaves the open list.
         $this->actingAs($staffB)->get(route('pharmacies.requests.index'))->assertOk()->assertDontSee('#'.$request->id.'<', false);
@@ -138,6 +146,8 @@ class PharmacyOrderCycleTest extends TestCase
         $this->actingAs($client, 'client')->put(route('client.offers.reject', $offer))->assertRedirect();
 
         $this->assertSame('rejected', $offer->fresh()->status);
+        Notification::assertSentTo($staff, OfferNotChosenNotification::class,
+            fn ($n) => $n->reason === OfferNotChosenNotification::REASON_DECLINED);
         $this->assertSame('pending', $request->fresh()->status, 'the request stays open for other offers');
         $this->assertSame(0, Order::where('client_request_id', $request->id)->count());
     }

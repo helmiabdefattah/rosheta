@@ -195,6 +195,7 @@ class ClientOfferController extends Controller
         }
 
         $offer->update(['status' => 'rejected']);
+        \App\Services\OfferAcceptance::notifyNotChosen($offer, \App\Notifications\OfferNotChosenNotification::REASON_DECLINED);
 
         return redirect()->route('client.offers.index')
             ->with('success', app()->getLocale() === 'ar'

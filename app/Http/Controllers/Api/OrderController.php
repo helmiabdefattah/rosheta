@@ -33,6 +33,7 @@ class OrderController extends Controller
                 return response()->json(['message' => 'Only pending offers can be rejected.'], 422);
             }
             $offer->update(['status' => 'rejected']);
+            OfferAcceptance::notifyNotChosen($offer, \App\Notifications\OfferNotChosenNotification::REASON_DECLINED);
 
             return response()->json(['message' => 'Offer rejected.', 'offer_id' => $offer->id]);
         }

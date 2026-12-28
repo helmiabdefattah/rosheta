@@ -7,6 +7,7 @@ use App\Models\Offer;
 use App\Models\Order;
 use App\Models\OrderLine;
 use App\Notifications\OfferAcceptedNotification;
+use App\Notifications\OfferNotChosenNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -24,13 +25,16 @@ use Illuminate\Support\Facades\Log;
  *
  * orders.user_id is a foreign key to staff users: it holds the provider's user
  * (who made the offer). The patient is reached through the request.
- * The provider is notified only after the transaction commits.
+ * The winning provider, and every provider whose pending offer was closed,
+ * are notified only after the transaction commits.
  */
 class OfferAcceptance
 {
     public function accept(Offer $offer, Client $client, string $paymentMethod = 'cash'): Order
     {
-        $order = DB::transaction(function () use ($offer, $client, $paymentMethod) {
+        $closedOfferIds = [];
+
+        $order = DB::transaction(function () use ($offer, $client, $paymentMethod, &$closedOfferIds) {
             $offer = Offer::with('lines')->lockForUpdate()->findOrFail($offer->id);
             $request = $offer->request()->lockForUpdate()->firstOrFail();
 
@@ -46,10 +50,15 @@ class OfferAcceptance
 
             $offer->update(['status' => 'accepted']);
 
-            Offer::where('client_request_id', $request->id)
+            $closedOfferIds = Offer::where('client_request_id', $request->id)
                 ->where('id', '!=', $offer->id)
                 ->where('status', 'pending')
-                ->update(['status' => 'rejected']);
+                ->pluck('id')
+                ->all();
+
+            if ($closedOfferIds) {
+                Offer::whereIn('id', $closedOfferIds)->update(['status' => 'rejected']);
+            }
 
             $request->update(['status' => 'confirmed']);
 
@@ -83,6 +92,10 @@ class OfferAcceptance
 
         $this->notifyProvider($offer->fresh(['request.client', 'pharmacy', 'laboratory', 'user']));
 
+        foreach (Offer::with('user')->whereIn('id', $closedOfferIds)->get() as $closed) {
+            self::notifyNotChosen($closed, OfferNotChosenNotification::REASON_OTHER_CHOSEN);
+        }
+
         return $order->load('lines.medicine');
     }
 
@@ -97,6 +110,28 @@ class OfferAcceptance
             $offer->user->notify(new OfferAcceptedNotification($offer));
         } catch (\Throwable $e) {
             Log::error('Failed to dispatch OfferAcceptedNotification', [
+                'offer_id' => $offer->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Tell a pharmacy / lab its offer was not chosen. Used here for the offers
+     * closed by an acceptance, and by the web and app "decline offer" actions.
+     * A failed push never undoes anything.
+     */
+    public static function notifyNotChosen(Offer $offer, string $reason): void
+    {
+        $user = $offer->user;
+        if (! $user) {
+            return;
+        }
+
+        try {
+            $user->notify(new OfferNotChosenNotification($offer, $reason));
+        } catch (\Throwable $e) {
+            Log::error('Failed to dispatch OfferNotChosenNotification', [
                 'offer_id' => $offer->id,
                 'error' => $e->getMessage(),
             ]);

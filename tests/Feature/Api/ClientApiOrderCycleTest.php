@@ -6,6 +6,7 @@ use App\Models\ClientRequest;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Notifications\OfferAcceptedNotification;
+use App\Notifications\OfferNotChosenNotification;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
@@ -102,6 +103,8 @@ class ClientApiOrderCycleTest extends TestCase
         $this->postJson('/api/offers/action', ['offer_id' => $offer->id, 'action' => 'rejected'])->assertOk();
 
         $this->assertSame('rejected', $offer->fresh()->status);
+        Notification::assertSentTo($staff, OfferNotChosenNotification::class,
+            fn ($n) => $n->reason === OfferNotChosenNotification::REASON_DECLINED);
         $this->assertSame('pending', $request->fresh()->status);
     }
 
