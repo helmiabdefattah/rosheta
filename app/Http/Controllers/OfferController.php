@@ -32,15 +32,9 @@ class OfferController extends Controller
             ]];
         })->toArray();
 
-        // Prepare medicines array
-        $medicines = Medicine::get()->mapWithKeys(function ($medicine) {
-            return [$medicine->id => [
-                'name' => $medicine->name,
-                'dosage_form' => $medicine->dosage_form,
-                'units' => $medicine->units,
-                'old_price' => $medicine->price
-            ]];
-        })->toArray();
+        // Medicines are searched live in the form (the whole catalogue — 25k+ rows —
+        // used to be embedded in the page and in every line's dropdown).
+        $medicines = [];
 
         $pharmacies = [];
         $laboratories = [];
@@ -77,6 +71,33 @@ class OfferController extends Controller
                 ->toArray();
         }
 
+        // The offer starts with everything the patient asked for, priced at the
+        // official price (pharmacy) or the lab's own price list — the provider
+        // only adjusts. (The view expected this list but it was never passed, so
+        // offers started empty and "Add all" did nothing.)
+        $isLabRequest = in_array($clientRequest->type, ['test', 'radiology'], true);
+        $linesData = $clientRequest->lines->map(function ($line) use ($isLabRequest, $testPrices) {
+            if ($isLabRequest) {
+                return $line->medical_test_id ? [
+                    'medical_test_id' => $line->medical_test_id,
+                    'test_name_en' => $line->medicalTest->test_name_en ?? '',
+                    'test_name_ar' => $line->medicalTest->test_name_ar ?? '',
+                    'price' => $testPrices[$line->medical_test_id] ?? '',
+                    'dosage_form' => 'test',
+                ] : null;
+            }
+
+            return $line->medicine_id ? [
+                'medicine_id' => $line->medicine_id,
+                'medicine_name' => $line->medicine->name ?? '',
+                'dosage_form' => $line->medicine->dosage_form ?? '',
+                'quantity' => $line->quantity ?: 1,
+                'unit' => $line->unit ?: 'box',
+                'old_price' => $line->medicine->price ?? '',
+                'price' => $line->medicine->price ?? '',
+            ] : null;
+        })->filter()->values()->all();
+
         // Get existing offers for this request
         $existingOffers = Offer::where('client_request_id', $clientRequest->id)
             ->with([
@@ -99,143 +120,140 @@ class OfferController extends Controller
             'clientRequests',
             'laboratory',
             'existingOffers',
-            'testPrices'
+            'testPrices',
+            'linesData'
         ));
     }
+    /**
+     * A pharmacy / lab (or an admin on its behalf) sends an offer on a pending
+     * request. Staff of a pharmacy or lab always offer as their own — the
+     * pharmacy_id / laboratory_id in the form is only used for admins.
+     */
     public function store(Request $request)
     {
+        $user = Auth::user();
+        $ar = app()->getLocale() === 'ar';
+
         $validated = $request->validate([
             'client_request_id' => 'required|exists:client_requests,id',
             'total_price' => 'required|numeric|min:0',
             'visit_price' => 'nullable|numeric|min:0',
             'insurance_supported' => 'nullable|boolean',
             'offer_lines' => 'required|array|min:1',
+            'offer_lines.*.price' => 'required|numeric|min:0',
         ]);
 
-        try {
-            DB::beginTransaction();
-            $clientRequest = ClientRequest::findOrFail($validated['client_request_id']);
+        $clientRequest = ClientRequest::findOrFail($validated['client_request_id']);
+        $isLab = in_array($clientRequest->type, ['test', 'radiology'], true);
 
-            // Validate type-specific fields
-            if ($clientRequest->type === 'test' || $clientRequest->type === 'radiology') {
-                $request->validate(['laboratory_id' => 'required|exists:laboratories,id']);
-                foreach ($request->offer_lines as $index => $line) {
-                    if (!isset($line['medical_test_id']) || empty($line['medical_test_id'])) {
-                        return back()->withErrors([
-                            'offer_lines.' . $index . '.medical_test_id' => 'Test is required for offer lines'
-                        ])->withInput();
-                    }
-                }
-            } elseif ($clientRequest->type === 'medicine') {
-                $request->validate(['pharmacy_id' => 'required|exists:pharmacies,id']);
-                foreach ($request->offer_lines as $index => $line) {
-                    if (!isset($line['medicine_id']) || empty($line['medicine_id'])) {
-                        return back()->withErrors([
-                            'offer_lines.' . $index . '.medicine_id' => 'Medicine is required for offer lines'
-                        ])->withInput();
-                    }
-                }
-            }
+        if ($isLab) {
+            $request->validate([
+                'laboratory_id' => $user->laboratory_id ? 'nullable' : 'required|exists:laboratories,id',
+                'offer_lines.*.medical_test_id' => $clientRequest->type === 'test' ? 'required|exists:medical_tests,id' : 'nullable',
+            ]);
+        } else {
+            $request->validate([
+                'pharmacy_id' => $user->pharmacy_id ? 'nullable' : 'required|exists:pharmacies,id',
+                'offer_lines.*.medicine_id' => 'required|exists:medicines,id',
+                'offer_lines.*.quantity' => 'nullable|integer|min:1',
+            ]);
+        }
 
-            // Determine visit price
-            $homeVisitType = $request->input('home_visit_type');
-            $visitPrice = match ($homeVisitType) {
+        $laboratoryId = $isLab ? ($user->laboratory_id ?: $request->laboratory_id) : null;
+        $pharmacyId = $isLab ? null : ($user->pharmacy_id ?: $request->pharmacy_id);
+
+        // Only an open request can be offered on, and only once per provider.
+        if ($clientRequest->status !== 'pending') {
+            return back()->withErrors(['error' => $ar ? 'هذا الطلب لم يعد متاحًا لتقديم عروض.' : 'This request is no longer open for offers.'])->withInput();
+        }
+        $alreadyOffered = Offer::where('client_request_id', $clientRequest->id)
+            ->when($pharmacyId, fn ($q) => $q->where('pharmacy_id', $pharmacyId))
+            ->when($laboratoryId, fn ($q) => $q->where('laboratory_id', $laboratoryId))
+            ->whereIn('status', ['pending', 'accepted'])
+            ->exists();
+        if ($alreadyOffered) {
+            return back()->withErrors(['error' => $ar ? 'لقد قدّمت عرضًا على هذا الطلب بالفعل.' : 'You have already sent an offer on this request.'])->withInput();
+        }
+
+        // Pharmacies charge a delivery fee; labs choose a home-visit option.
+        $visitPrice = $isLab
+            ? match ($request->input('home_visit_type')) {
                 'free_visit' => 0,
                 'price' => $request->input('visit_price', 0),
                 default => null,
-            };
+            }
+            : (is_numeric($request->input('visit_price')) ? (float) $request->input('visit_price') : null);
 
-            // Create Offer
+        $offer = DB::transaction(function () use ($request, $validated, $clientRequest, $visitPrice, $laboratoryId, $pharmacyId) {
             $offer = Offer::create([
-                'client_request_id' => $validated['client_request_id'],
+                'client_request_id' => $clientRequest->id,
                 'request_type' => $clientRequest->type,
                 'total_price' => $validated['total_price'],
                 'visit_price' => $visitPrice,
-                'insurance_supported' => $request->has('insurance_supported') ? (bool)$request->insurance_supported : false,
+                'insurance_supported' => $request->boolean('insurance_supported'),
                 'user_id' => auth()->id(),
                 'status' => 'pending',
-                'laboratory_id' => in_array($clientRequest->type, ['test', 'radiology']) ? $request->laboratory_id : null,
-                'pharmacy_id' => $clientRequest->type === 'medicine' ? $request->pharmacy_id : null,
+                'laboratory_id' => $laboratoryId,
+                'pharmacy_id' => $pharmacyId,
             ]);
-
-            // Load relationships for notification
-            $offer->load(['request.client', 'pharmacy', 'laboratory', 'user']);
-            
-            // Notify the client about the new offer
-            if ($offer->request->client) {
-                try {
-                    $offer->request->client->notify(new \App\Notifications\OfferCreatedNotification($offer));
-                    \Log::info('OfferCreatedNotification dispatched', [
-                        'offer_id' => $offer->id,
-                        'client_id' => $offer->request->client->id,
-                        'client_fcm_web' => !empty($offer->request->client->fcm_token_web),
-                        'client_fcm_mobile' => !empty($offer->request->client->fcm_token_mobile),
-                    ]);
-                } catch (\Exception $e) {
-                    \Log::error('Failed to dispatch OfferCreatedNotification', [
-                        'offer_id' => $offer->id,
-                        'client_id' => $offer->request->client->id,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            }
 
             foreach ($request->offer_lines as $line) {
                 if ($clientRequest->type === 'radiology') {
-                    // For radiology, use medical_test_id column but store radiology_id
+                    // Radiology items are stored in medical_test_id too.
                     OfferLine::create([
                         'offer_id' => $offer->id,
-                        'item_type' => 'radiology', // Store as radiology
+                        'item_type' => 'radiology',
                         'price' => $line['price'],
-                        'medical_test_id' => $line['radiology_id'] ?? null, // Store radiology ID here
+                        'medical_test_id' => $line['radiology_id'] ?? null,
                         'medicine_id' => null,
                         'quantity' => 1,
                         'unit' => 'test',
                     ]);
                 } else {
-                    // Original code for medicine and test
+                    $isMedicine = $clientRequest->type === 'medicine';
                     OfferLine::create([
                         'offer_id' => $offer->id,
-                        'item_type' => $clientRequest->type === 'medicine' ? 'medicine' : 'test',
+                        'item_type' => $isMedicine ? 'medicine' : 'test',
                         'price' => $line['price'],
-                        'medical_test_id' => $clientRequest->type === 'medicine' ? null : $line['medical_test_id'] ?? null,
-                        'medicine_id' => $clientRequest->type === 'medicine' ? $line['medicine_id'] : null,
-                        'quantity' => $clientRequest->type === 'medicine' ? ($line['quantity'] ?? 1) : 1,
-                        'unit' => $clientRequest->type === 'medicine' ? ($line['unit'] ?? 'box') : 'test',
+                        'medical_test_id' => $isMedicine ? null : ($line['medical_test_id'] ?? null),
+                        'medicine_id' => $isMedicine ? $line['medicine_id'] : null,
+                        'quantity' => $isMedicine ? ($line['quantity'] ?? 1) : 1,
+                        'unit' => $isMedicine ? ($line['unit'] ?? 'box') : 'test',
                     ]);
                 }
             }
-            $user = Auth::user();
-            DB::commit();
 
-            $successMessage = app()->getLocale() === 'ar' ? 'تم إنشاء العرض بنجاح' : 'Offer created successfully.';
+            return $offer;
+        });
 
-            // Check user type and redirect accordingly
-            if ($user->laboratory_id) {
-                return redirect()->route('laboratories.dashboard')
-                    ->with('success', $successMessage);
-            } elseif ($user->pharmacy_id) {
-                return redirect()->route('pharmacies.dashboard') // Update this route name as needed
-                ->with('success', $successMessage);
+        // Tell the patient only once the offer and its lines are saved.
+        $offer->load(['request.client', 'pharmacy', 'laboratory', 'user']);
+        if ($offer->request->client) {
+            try {
+                $offer->request->client->notify(new \App\Notifications\OfferCreatedNotification($offer));
+            } catch (\Throwable $e) {
+                \Log::error('Failed to dispatch OfferCreatedNotification', ['offer_id' => $offer->id, 'error' => $e->getMessage()]);
             }
-
-            // Default redirect for admin users
-            return redirect()->route('admin.client-requests.index')
-                ->with('success', $successMessage);
-        } catch (\Exception $e) {
-            dd($e);
-            DB::rollBack();
-            return back()->withErrors([
-                'error' => $e->getMessage()
-            ])->withInput();
         }
+
+        $successMessage = $ar ? 'تم إنشاء العرض بنجاح' : 'Offer created successfully.';
+
+        if ($user->laboratory_id) {
+            return redirect()->route('laboratories.dashboard')->with('success', $successMessage);
+        }
+        if ($user->pharmacy_id) {
+            return redirect()->route('pharmacies.dashboard')->with('success', $successMessage);
+        }
+
+        return redirect()->route('admin.client-requests.index')->with('success', $successMessage);
     }
+
     public function show(Offer $offer)
     {
         $offer->load([
             'request.client',
             'request.lines.medicine',
-            'request.lines.test', // unified relation for test & radiology
+            'request.lines.medicalTest', // tests and radiology both live in medical_test_id
             'pharmacy',
             'laboratory',
             'user'

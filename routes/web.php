@@ -92,6 +92,12 @@ Route::middleware('auth')->group(function() {
 // Auth routes
 Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login']);
+
+// Patients: sign in / sign up with just a phone number and a one-time code.
+Route::get('/login/phone', [App\Http\Controllers\Auth\PhoneLoginController::class, 'show'])->name('login.phone');
+Route::post('/login/phone/send', [App\Http\Controllers\Auth\PhoneLoginController::class, 'sendCode'])->middleware('throttle:10,1')->name('login.phone.send');
+Route::post('/login/phone/verify', [App\Http\Controllers\Auth\PhoneLoginController::class, 'verify'])->middleware('throttle:20,1')->name('login.phone.verify');
+Route::post('/login/phone/reset', [App\Http\Controllers\Auth\PhoneLoginController::class, 'reset'])->name('login.phone.reset');
 Route::post('/admin/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
 
 // Developer mode only: one-click sign-in as an admin from the login page.
@@ -278,15 +284,17 @@ Route::middleware(['auth', 'doctor'])->prefix('doctor')->name('doctor.')->group(
     Route::post('/chat/{conversation}/messages', [App\Http\Controllers\Doctor\DoctorChatController::class, 'send'])->name('chat.send');
 });
 
-// Offer routes
-Route::get('/admin/offers/create/{request}', [OfferController::class, 'create'])->name('offers.create');
-Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
-Route::get('/offers/{offer}', [OfferController::class, 'show'])->name('offers.show');
+// Offer routes — pharmacy / lab staff (and admins) only. They were open to guests.
+Route::middleware('auth')->group(function () {
+    Route::get('/admin/offers/create/{request}', [OfferController::class, 'create'])->name('offers.create');
+    Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
+    Route::get('/offers/{offer}', [OfferController::class, 'show'])->name('offers.show');
 
-// API routes for AJAX
-Route::get('/api/client-requests/{id}/images', function ($id) {
-    $request = ClientRequest::find($id);
-    return response()->json(['images' => $request?->images ?? []]);
+    // AJAX: a request's prescription images. Staff only — these are patients' medical documents.
+    Route::get('/api/client-requests/{id}/images', function ($id) {
+        $request = ClientRequest::find($id);
+        return response()->json(['images' => $request?->images ?? []]);
+    });
 });
 
 Route::get('/api/client-requests/{id}/lines', function ($id) {

@@ -112,5 +112,9 @@
     "active": "نشط",
     "paid": "مدفوع",
     "unpaid": "غير مدفوع",
-    "missed": "فائت"
+    "missed": "فائت",
+    "All": "الكل",
+    "Tests": "تحاليل",
+    "Radiology": "أشعة",
+    "Medicine": "أدوية"
 }

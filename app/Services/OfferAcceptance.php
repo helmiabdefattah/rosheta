@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Client;
+use App\Models\Offer;
+use App\Models\Order;
+use App\Models\OrderLine;
+use App\Notifications\OfferAcceptedNotification;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * A patient accepting a pharmacy's or lab's offer — the one place this happens,
+ * shared by the website (ClientOfferController) and the app API
+ * (Api\OrderController) so the two can never drift apart again.
+ *
+ * Inside one transaction, with the offer and its request locked so two quick
+ * taps (or two offers accepted at once) cannot both win:
+ *   - the offer must belong to the patient and still be pending;
+ *   - the offer is accepted, every other offer on the request rejected, and the
+ *     request confirmed;
+ *   - an Order is created with its lines copied from the offer.
+ *
+ * orders.user_id is a foreign key to staff users: it holds the provider's user
+ * (who made the offer). The patient is reached through the request.
+ * The provider is notified only after the transaction commits.
+ */
+class OfferAcceptance
+{
+    public function accept(Offer $offer, Client $client, string $paymentMethod = 'cash'): Order
+    {
+        $order = DB::transaction(function () use ($offer, $client, $paymentMethod) {
+            $offer = Offer::with('lines')->lockForUpdate()->findOrFail($offer->id);
+            $request = $offer->request()->lockForUpdate()->firstOrFail();
+
+            if ((int) $request->client_id !== (int) $client->id) {
+                throw new OfferAcceptanceException('not_yours', 403);
+            }
+            if ($offer->status !== 'pending') {
+                throw new OfferAcceptanceException('not_pending', 422);
+            }
+            if (Offer::where('client_request_id', $request->id)->where('status', 'accepted')->exists()) {
+                throw new OfferAcceptanceException('already_accepted', 422);
+            }
+
+            $offer->update(['status' => 'accepted']);
+
+            Offer::where('client_request_id', $request->id)
+                ->where('id', '!=', $offer->id)
+                ->where('status', 'pending')
+                ->update(['status' => 'rejected']);
+
+            $request->update(['status' => 'confirmed']);
+
+            $order = Order::create([
+                'client_request_id' => $request->id,
+                'pharmacy_id' => $offer->pharmacy_id,
+                'laboratory_id' => $offer->laboratory_id,
+                'user_id' => $offer->user_id,
+                'offer_id' => $offer->id,
+                'status' => 'preparing',
+                'payment_method' => $paymentMethod,
+                'payed' => false,
+                'total_price' => $offer->total_price,
+            ]);
+
+            $isLab = $offer->laboratory_id !== null;
+            foreach ($offer->lines as $line) {
+                OrderLine::create([
+                    'order_id' => $order->id,
+                    'medicine_id' => $line->medicine_id,
+                    'medical_test_id' => $line->medical_test_id,
+                    'quantity' => $line->quantity ?: 1,
+                    // order_lines.unit is NOT NULL; offer lines may leave it empty.
+                    'unit' => $line->unit ?: ($isLab ? 'test' : 'box'),
+                    'price' => $line->price,
+                ]);
+            }
+
+            return $order;
+        });
+
+        $this->notifyProvider($offer->fresh(['request.client', 'pharmacy', 'laboratory', 'user']));
+
+        return $order->load('lines.medicine');
+    }
+
+    /** Tell the pharmacy / lab their offer won. A failed push never undoes the order. */
+    private function notifyProvider(Offer $offer): void
+    {
+        if (! $offer->user) {
+            return;
+        }
+
+        try {
+            $offer->user->notify(new OfferAcceptedNotification($offer));
+        } catch (\Throwable $e) {
+            Log::error('Failed to dispatch OfferAcceptedNotification', [
+                'offer_id' => $offer->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+}

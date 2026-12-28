@@ -559,7 +559,7 @@
             console.error('FCM: Error initializing Firebase SDK:', error);
         }
     </script>
-    <script src="{{ asset('js/fcm-token-manager.js') }}?v=1.0.3"></script>
+    <script src="{{ asset('js/fcm-token-manager.js') }}?v=1.0.4"></script>
     @endif
 
     {{-- Flutter WebView: native logout + locale sync handled from Flutter on navigation --}}

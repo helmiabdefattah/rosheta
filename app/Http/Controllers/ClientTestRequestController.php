@@ -88,7 +88,8 @@ class ClientTestRequestController extends Controller
         }
 
         $rules = [
-            'client_address_id' => ['nullable', 'exists:client_addresses,id'],
+            // Only one of the patient's own addresses.
+            'client_address_id' => ['nullable', \Illuminate\Validation\Rule::exists('client_addresses', 'id')->where('client_id', Auth::guard('client')->id())],
             'pregnant' => ['nullable', 'boolean'],
             'diabetic' => ['nullable', 'boolean'],
             'heart_patient' => ['nullable', 'boolean'],
@@ -109,6 +110,7 @@ class ClientTestRequestController extends Controller
             $rules['medicines'] = ['nullable', 'array'];
             $rules['medicines.*.medicine_id'] = ['required', 'integer'];
             $rules['medicines.*.quantity'] = ['required', 'integer', 'min:1'];
+            $rules['medicines.*.unit'] = ['nullable', 'string', 'max:20'];
         }
 
         $validated = $request->validate($rules);
@@ -197,7 +199,10 @@ class ClientTestRequestController extends Controller
                         'client_request_id' => $clientRequest->id,
                         'medicine_id' => $m['medicine_id'],
                         'quantity' => $m['quantity'],
+                        'unit' => $m['unit'] ?? null,
                         'item_type' => 'medicine',
+                        'created_at' => now(),
+                        'updated_at' => now(),
                     ])->toArray()
                 );
             }

@@ -24,11 +24,12 @@ class ClientRequestController extends Controller
     public function index(Request $request)
     {
         $request->validate([
-            'client_id' => 'required|exists:clients,id',
+            // client_id is still accepted from older app builds but ignored:
+            // a patient only ever sees her own requests.
             'type' => 'sometimes|in:medicine,test,radiology',
         ]);
 
-        $clientId = $request->get('client_id');
+        $clientId = $request->user()->id;
 
         $query = ClientRequest::where('client_id', $clientId)
             ->with([
@@ -71,7 +72,6 @@ class ClientRequestController extends Controller
             'heart_patient' => 'required',
             'high_blood_pressure' => 'required',
             'note' => ['nullable', 'string'],
-            'status' => ['nullable', Rule::in(['pending', 'approved', 'rejected'])],
 
             'lines' => 'nullable',
             'lines.*.medicine_id' => ['required_with:lines', 'exists:medicines,id'],
@@ -122,7 +122,7 @@ class ClientRequestController extends Controller
                 'heart_patient' => $validated['heart_patient'] ?? false,
                 'high_blood_pressure' => $validated['high_blood_pressure'] ?? false,
                 'note' => $validated['note'] ?? null,
-                'status' => $validated['status'] ?? 'pending',
+                'status' => 'pending', // new requests always start open; only providers move them on
                 'images' => $imageNames, // store array of file names
                 'type' => 'medicine'
             ]);
@@ -183,7 +183,6 @@ class ClientRequestController extends Controller
             'heart_patient' => 'required',
             'high_blood_pressure' => 'required',
             'note' => ['nullable', 'string'],
-            'status' => ['nullable', Rule::in(['pending', 'approved', 'rejected'])],
 
             'tests' => 'nullable',
             'type' => 'required|in:test,radiology',
@@ -232,7 +231,7 @@ class ClientRequestController extends Controller
                 'heart_patient' => $validated['heart_patient'] ?? false,
                 'high_blood_pressure' => $validated['high_blood_pressure'] ?? false,
                 'note' => $validated['note'] ?? null,
-                'status' => $validated['status'] ?? 'pending',
+                'status' => 'pending', // new requests always start open; only providers move them on
                 'type' => $validated['type'] ,
                 'images' => $imageNames, // store array of file names
             ]);

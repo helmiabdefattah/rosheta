@@ -18,29 +18,41 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::post('/password/send-code', [AuthResetController::class, 'sendCode']);
 Route::post('/password/check-code', [AuthResetController::class, 'checkCode']);
 Route::post('/password/reset', [AuthResetController::class, 'resetPassword']);
+
+// Patients: sign in / sign up with just a phone number and a one-time code.
+Route::post('/auth/phone/send-code', [\App\Http\Controllers\Api\PhoneAuthController::class, 'sendCode'])->middleware('throttle:10,1');
+Route::post('/auth/phone/verify', [\App\Http\Controllers\Api\PhoneAuthController::class, 'verify'])->middleware('throttle:20,1');
 // Public endpoints for areas and cities
 Route::get('/areas', [AreaController::class, 'index']);
 Route::get('/cities', [CityController::class, 'index']);
+// Medicine type-ahead (patient request form, app). Searches the English and
+// Arabic trade names and the active ingredient. (It used to query a
+// `generic_name` column that does not exist, so every search failed with 500.)
 Route::get('/medicines/search', function (Request $request) {
-    $search = $request->get('search');
+    $search = trim((string) $request->get('search', ''));
 
-    $medicines = \App\Models\Medicine::when($search, function ($query) use ($search) {
-        $query->where('name', 'like', "%{$search}%")
-            ->orWhere('generic_name', 'like', "%{$search}%");
-    })
-        ->select('id', 'name', 'dosage_form')
+    $medicines = \App\Models\Medicine::query()
+        ->when($search !== '', function ($query) use ($search) {
+            $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
+            $query->where(fn ($q) => $q->where('name', 'like', $like)
+                ->orWhere('arabic', 'like', $like)
+                ->orWhere('active_ingredient', 'like', $like));
+        })
+        ->select('id', 'name', 'arabic', 'dosage_form', 'price')
+        // Names that start with the search first, then the rest alphabetically.
+        ->when($search !== '', fn ($q) => $q->orderByRaw('CASE WHEN name LIKE ? THEN 0 ELSE 1 END', [$search.'%']))
         ->orderBy('name')
         ->paginate(25);
 
     return response()->json([
-        'data' => $medicines->map(function ($medicine) {
-            return [
-                'id' => $medicine->id,
-                'text' => $medicine->name,
-                'dosage_form' => $medicine->dosage_form
-            ];
-        }),
-        'next_page_url' => $medicines->nextPageUrl()
+        'data' => $medicines->map(fn ($medicine) => [
+            'id' => $medicine->id,
+            'text' => $medicine->name,
+            'arabic' => $medicine->arabic,
+            'dosage_form' => $medicine->dosage_form,
+            'price' => $medicine->price,
+        ]),
+        'next_page_url' => $medicines->nextPageUrl(),
     ]);
 })->name('medicines.search');
 

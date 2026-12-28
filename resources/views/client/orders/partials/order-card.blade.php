@@ -44,6 +44,7 @@
 				<span class="text-gray-700">{{ $order->pharmacy?->name ?? 'N/A' }}</span>
 			</div>
 		@endif
+		@include('client.orders.partials.order-items', ['order' => $order])
 	</div>
 
 	<!-- Amazon-style Status Timeline -->
@@ -135,7 +136,7 @@
 									id="star{{ $i }}-{{ $order->id }}"
 									name="rating"
 									value="{{ $i }}"
-									{{ $i == 1 ? 'checked' : '' }}
+									
 									required
 								>
 								<label for="star{{ $i }}-{{ $order->id }}">★</label>

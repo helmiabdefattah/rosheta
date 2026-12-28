@@ -95,6 +95,14 @@ class FcmTokenManager {
             // Wait a bit more to ensure everything is ready
             await new Promise(resolve => setTimeout(resolve, 200));
 
+            // Push needs a secure origin (https), service workers and the Notification
+            // API; without them (plain http, some in-app browsers) skip quietly
+            // instead of logging an error on every page.
+            if (!window.isSecureContext || !('serviceWorker' in navigator) || typeof Notification === 'undefined') {
+                console.info('FCM: push not supported in this browser context; skipping.');
+                return;
+            }
+
             // Initialize Firebase Messaging (using compat version)
             // This requires the service worker to be ready
             try {

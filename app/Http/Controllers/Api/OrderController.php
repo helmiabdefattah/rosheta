@@ -5,76 +5,50 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Offer;
 use App\Models\Order;
-use App\Models\OrderLine;
+use App\Services\OfferAcceptance;
+use App\Services\OfferAcceptanceException;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
-    public function handleOffer(Request $request)
+    /**
+     * The patient accepts or rejects an offer from the app.
+     * Accepting goes through OfferAcceptance (shared with the website).
+     */
+    public function handleOffer(Request $request, OfferAcceptance $acceptance)
     {
         $request->validate([
             'offer_id' => 'required|exists:offers,id',
-            'action' => 'required|in:accepted',
-            'payment_method' => 'nullable|string',
+            'action' => 'required|in:accepted,rejected',
+            'payment_method' => 'nullable|string|max:30',
         ]);
 
-        $offer = Offer::with(['lines', 'request'])->findOrFail($request->offer_id);
-        $clientRequest = $offer->request;
-        $clientRequest->update(['status' => 'confirmed']);
-        // Security: user must own the request
-        if ($offer->request->client_id !== auth()->id()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        $offer = Offer::with('request')->findOrFail($request->offer_id);
+
+        if ($request->action === 'rejected') {
+            if ((int) $offer->request->client_id !== (int) auth()->id()) {
+                return response()->json(['message' => 'Unauthorized'], 403);
+            }
+            if ($offer->status !== 'pending') {
+                return response()->json(['message' => 'Only pending offers can be rejected.'], 422);
+            }
+            $offer->update(['status' => 'rejected']);
+
+            return response()->json(['message' => 'Offer rejected.', 'offer_id' => $offer->id]);
         }
 
-        // 1️⃣ Accept this offer
-        $offer->update(['status' => 'accepted']);
-
-        // 2️⃣ Reject all other offers for the same request
-        Offer::where('client_request_id', $offer->client_request_id)
-            ->where('id', '!=', $offer->id)
-            ->update(['status' => 'rejected']);
-
-        // 3️⃣ Create order from accepted offer
-        $order = Order::create([
-            'client_request_id' => $offer->client_request_id,
-            'pharmacy_id' => $offer->pharmacy_id,
-            'laboratory_id' => $offer->laboratory_id,
-            'user_id' => auth()->id(),
-            'offer_id' => $offer->id,
-            'status' => 'preparing',
-            'payment_method' => $request->payment_method ?? 'cash',
-            'payed' => false,
-            'total_price' => $offer->total_price,
-        ]);
-
-        // 4️⃣ Create order lines from offer lines
-        foreach ($offer->lines as $line) {
-
-            OrderLine::create([
-                'order_id' => $order->id,
-                'medicine_id' => $line->medicine_id,
-                'medical_test_id' => $line->medical_test_id,
-                'quantity' => $line->quantity,
-                'unit' => $line->unit,
-                'price' => $line->price,
-            ]);
+        try {
+            $order = $acceptance->accept($offer, $request->user(), $request->payment_method ?: 'cash');
+        } catch (OfferAcceptanceException $e) {
+            return response()->json(['message' => $e->userMessage(), 'reason' => $e->reason], $e->status);
         }
-
-        // 5️⃣ Reload offer with relationships for notification
-        $offer->refresh();
-        $offer->load(['request.client', 'pharmacy', 'laboratory', 'user']);
-        
-        // Notify the offer creator (pharmacy/lab owner) about acceptance
-        if ($offer->user) {
-            $offer->user->notify(new \App\Notifications\OfferAcceptedNotification($offer));
-        }
-//        dd($order);
 
         return response()->json([
             'message' => 'Order created successfully.',
-            'order' => $order->load('lines.medicine'),
+            'order' => $order,
         ]);
     }
+
     public function trackOrder($orderId)
     {
         $order = Order::with([
@@ -83,7 +57,8 @@ class OrderController extends Controller
             'lines.medicine:id,name,img',
         ])
             ->where('id', $orderId)
-            ->where('user_id', auth()->id())   // security
+            // The patient owns the order through its request (orders.user_id is the provider).
+            ->whereHas('request', fn ($q) => $q->where('client_id', auth()->id()))
             ->first();
 
         if (!$order) {

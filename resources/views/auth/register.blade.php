@@ -79,6 +79,11 @@
                 </div>
             @endif
 
+            <a href="{{ route('login.phone') }}"
+               class="mb-6 w-full flex justify-center items-center gap-2 py-3 px-4 rounded-xl border-2 border-sky-200 bg-white text-sm font-bold text-sky-700 hover:bg-sky-50 transition">
+                📱 {{ app()->getLocale() === 'ar' ? 'أسرع: سجّل برقم هاتفك فقط' : 'Quicker: sign up with just your phone number' }}
+            </a>
+
             <form method="POST" action="{{ route('register') }}" class="space-y-6">
                 @csrf
 

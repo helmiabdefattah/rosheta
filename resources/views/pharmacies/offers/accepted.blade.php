@@ -15,10 +15,10 @@
 			<table class="min-w-full divide-y divide-gray-200 stack-table-mobile">
 				<thead class="bg-gray-50">
 				<tr>
-					<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{{ $l ? 'الطلب' : 'Request' }}</th>
-					<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{{ $l ? 'العميل' : 'Client' }}</th>
-					<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{{ $l ? 'الإجمالي' : 'Total' }}</th>
-					<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{{ $l ? 'الحالة' : 'Status' }}</th>
+					<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $l ? 'الطلب' : 'Request' }}</th>
+					<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $l ? 'العميل' : 'Client' }}</th>
+					<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $l ? 'الإجمالي' : 'Total' }}</th>
+					<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $l ? 'الحالة' : 'Status' }}</th>
 				</tr>
 				</thead>
 				<tbody class="bg-white divide-y divide-gray-200">
