@@ -22,11 +22,11 @@ class OfferController extends Controller
     {
         $request->validate([
             'request_id' => 'required|integer',
-            'client_id' => 'required|integer',
         ]);
 
         $requestId = $request->request_id;
-        $clientId = $request->client_id;
+        // The logged-in patient, never a client_id from the URL (older app builds still send one; it is ignored).
+        $clientId = $request->user()->id;
 
         // 1️⃣ Check that the request belongs to the client
         $clientRequest = ClientRequest::where('id', $requestId)
@@ -60,11 +60,10 @@ class OfferController extends Controller
     public function confirmedTestOffersList(Request $request)
     {
         $request->validate([
-            'client_id'  => 'required|integer',
             'request_id' => 'nullable|integer',
         ]);
 
-        $clientId  = $request->client_id;
+        $clientId  = $request->user()->id; // never a client_id from the URL
         $requestId = $request->request_id;
 
 
@@ -228,11 +227,10 @@ class OfferController extends Controller
     public function clientOrders(Request $request)
     {
         $request->validate([
-            'client_id' => 'required|integer|exists:clients,id',
             'status' => 'sometimes|string|in:pending,preparing,delivering,delivered', // Order status filter
         ]);
 
-        $clientId = $request->client_id;
+        $clientId = $request->user()->id; // never a client_id from the URL
         $status = $request->status;
 
         // Get orders for this client

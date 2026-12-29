@@ -33,6 +33,8 @@
 	<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
 	<link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.dataTables.min.css">
 	<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.css">
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js"></script>
 	<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
 	<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
 
@@ -285,7 +287,7 @@
             console.error('FCM: Error initializing Firebase SDK:', error);
         }
     </script>
-    <script src="{{ asset('js/fcm-token-manager.js') }}?v=1.0.3"></script>
+    <script src="{{ asset('js/fcm-token-manager.js') }}?v=1.0.4"></script>
     @endif
     
     <!-- Notification Manager -->

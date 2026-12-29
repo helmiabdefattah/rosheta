@@ -987,7 +987,8 @@
 @push('styles')
 <style>
     /* Anchored sections land below the sticky action bar, not under it. */
-    #diagnosis, #investigations, #prescription, #charges, #patient-info, #clinical-chart, #dental-lab, #pediatric, #pregnancy { scroll-margin-top: 5.5rem; }
+    #diagnosis, #investigations, #prescription, #charges, #patient-info, #clinical-chart, #dental-lab, #pediatric, #pregnancy,
+    #pregnancy-fetal, #pregnancy-ultrasound, #pregnancy-reminders { scroll-margin-top: 5.5rem; }
     /* Folded cards: hide the native triangle. */
     details.card > summary::-webkit-details-marker { display: none; }
     details.card > summary::marker { content: ''; }

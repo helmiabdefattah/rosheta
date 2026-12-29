@@ -23,6 +23,7 @@ class ClientOrderController extends Controller
 				'pharmacy',
 				'laboratory',
 				'offer',
+				'lines.medicine',
 			])
 			->orderByDesc('created_at');
 

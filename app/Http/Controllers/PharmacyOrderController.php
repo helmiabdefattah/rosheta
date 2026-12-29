@@ -26,7 +26,7 @@ class PharmacyOrderController extends Controller
 		}
 
 		$query = Order::where('pharmacy_id', $pharmacy->id)
-			->with(['request.client', 'user', 'offer'])
+			->with(['request.client', 'request.address.area', 'request.address.city', 'user', 'offer', 'lines.medicine'])
 			->orderByDesc('created_at');
 
 		// Filter by status if provided

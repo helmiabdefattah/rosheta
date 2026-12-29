@@ -92,6 +92,12 @@ Route::middleware('auth')->group(function() {
 // Auth routes
 Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login']);
+
+// Patients: sign in / sign up with just a phone number and a one-time code.
+Route::get('/login/phone', [App\Http\Controllers\Auth\PhoneLoginController::class, 'show'])->name('login.phone');
+Route::post('/login/phone/send', [App\Http\Controllers\Auth\PhoneLoginController::class, 'sendCode'])->middleware('throttle:10,1')->name('login.phone.send');
+Route::post('/login/phone/verify', [App\Http\Controllers\Auth\PhoneLoginController::class, 'verify'])->middleware('throttle:20,1')->name('login.phone.verify');
+Route::post('/login/phone/reset', [App\Http\Controllers\Auth\PhoneLoginController::class, 'reset'])->name('login.phone.reset');
 Route::post('/admin/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
 
 // Developer mode only: one-click sign-in as an admin from the login page.
@@ -166,6 +172,9 @@ Route::middleware('auth:client')->prefix('client')->name('client.')->group(funct
 
     // Reviews
     Route::post('/reviews', [App\Http\Controllers\ClientReviewController::class, 'store'])->name('reviews.store');
+
+    // My pregnancy: today's figures from the doctor's file + a due-date calculator.
+    Route::get('/pregnancy', [App\Http\Controllers\ClientPregnancyController::class, 'index'])->name('pregnancy.index');
 
     // Home nurse requests
     Route::get('/nurse-requests', [App\Http\Controllers\ClientNurseRequestController::class, 'index'])->name('nurse-requests.index');
@@ -275,15 +284,17 @@ Route::middleware(['auth', 'doctor'])->prefix('doctor')->name('doctor.')->group(
     Route::post('/chat/{conversation}/messages', [App\Http\Controllers\Doctor\DoctorChatController::class, 'send'])->name('chat.send');
 });
 
-// Offer routes
-Route::get('/admin/offers/create/{request}', [OfferController::class, 'create'])->name('offers.create');
-Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
-Route::get('/offers/{offer}', [OfferController::class, 'show'])->name('offers.show');
+// Offer routes — pharmacy / lab staff (and admins) only. They were open to guests.
+Route::middleware('auth')->group(function () {
+    Route::get('/admin/offers/create/{request}', [OfferController::class, 'create'])->name('offers.create');
+    Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
+    Route::get('/offers/{offer}', [OfferController::class, 'show'])->name('offers.show');
 
-// API routes for AJAX
-Route::get('/api/client-requests/{id}/images', function ($id) {
-    $request = ClientRequest::find($id);
-    return response()->json(['images' => $request?->images ?? []]);
+    // AJAX: a request's prescription images. Staff only — these are patients' medical documents.
+    Route::get('/api/client-requests/{id}/images', function ($id) {
+        $request = ClientRequest::find($id);
+        return response()->json(['images' => $request?->images ?? []]);
+    });
 });
 
 Route::get('/api/client-requests/{id}/lines', function ($id) {
@@ -612,6 +623,11 @@ Route::prefix('practice')->name('practice.')->group(function () {
         // per-visit fetal/maternal data (women's clinics only).
         Route::post('/appointments/{appointment}/pregnancy/record', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'storeRecord'])->name('pregnancy.record.store');
         Route::post('/appointments/{appointment}/pregnancy/visit', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'storeVisit'])->name('pregnancy.visit.store');
+        // Ultrasound findings log + reminders to the patient through the app.
+        Route::post('/appointments/{appointment}/pregnancy/ultrasounds', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'storeUltrasound'])->name('pregnancy.ultrasounds.store');
+        Route::delete('/appointments/{appointment}/pregnancy/ultrasounds/{ultrasound}', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'destroyUltrasound'])->name('pregnancy.ultrasounds.destroy');
+        Route::post('/appointments/{appointment}/pregnancy/reminders', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'storeReminder'])->name('pregnancy.reminders.store');
+        Route::delete('/appointments/{appointment}/pregnancy/reminders/{reminder}', [App\Http\Controllers\Clinic\PregnancyRecordController::class, 'cancelReminder'])->name('pregnancy.reminders.cancel');
 
         // Setup: clinical templates & custom examination fields.
         Route::get('/setup', [App\Http\Controllers\Clinic\SetupController::class, 'index'])->name('setup.index');

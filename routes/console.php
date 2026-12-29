@@ -20,6 +20,20 @@ Schedule::command('demo:purge')
     ->withoutOverlapping()
     ->runInBackground();
 
+/*
+ * Pregnancy follow-up (women's clinics): reminders doctors scheduled for their
+ * patients go out as they fall due, and each followed patient is told when her
+ * pregnancy enters a new month. Both also run against the demo database.
+ */
+Schedule::command('clinic:send-patient-reminders')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->runInBackground();
+
+Schedule::command('pregnancy:month-notifications')
+    ->dailyAt('10:00')
+    ->withoutOverlapping();
+
 // Turn due recurring-expense templates into real expenses once a day.
 Schedule::command('expenses:generate-recurring')
     ->dailyAt('00:30')

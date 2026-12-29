@@ -223,6 +223,13 @@
                     <span>{{ app()->getLocale() === 'ar' ? 'روشتاتي' : 'My Prescriptions' }}</span>
                 </a>
 
+                @if (Auth::guard('client')->user()->gender !== 'male')
+                    <a href="{{ route('client.pregnancy.index') }}" class="nav-item {{ request()->routeIs('client.pregnancy.*') ? 'active' : '' }}">
+                        <span class="w-4 me-3 text-center opacity-70" aria-hidden="true">🤰</span>
+                        <span>{{ app()->getLocale() === 'ar' ? 'حملي وموعد الولادة' : 'My pregnancy' }}</span>
+                    </a>
+                @endif
+
                 <a href="{{ route('client.doctor-reservation.index') }}" class="nav-item {{ request()->routeIs('client.doctor-reservation.*') ? 'active' : '' }}">
                     <svg class="w-4 h-4 me-3 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
@@ -556,7 +563,7 @@
             console.error('FCM: Error initializing Firebase SDK:', error);
         }
     </script>
-    <script src="{{ asset('js/fcm-token-manager.js') }}?v=1.0.3"></script>
+    <script src="{{ asset('js/fcm-token-manager.js') }}?v=1.0.4"></script>
     @endif
 
     {{-- Flutter WebView: native logout + locale sync handled from Flutter on navigation --}}

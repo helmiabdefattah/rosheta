@@ -1,9 +1,32 @@
+@php
+    $isAr = app()->getLocale() === 'ar';
+    $cur = $isAr ? 'ج.م' : 'EGP';
+    // Statuses in the reader's language (they were shown as raw English codes).
+    $statusLabel = fn ($s) => [
+        'pending' => $isAr ? 'بانتظار العروض' : 'Waiting for offers',
+        'confirmed' => $isAr ? 'تم التأكيد' : 'Confirmed',
+        'completed' => $isAr ? 'مكتمل' : 'Completed',
+        'approved' => $isAr ? 'مقبول' : 'Approved',
+        'accepted' => $isAr ? 'مقبول' : 'Accepted',
+        'rejected' => $isAr ? 'مرفوض' : 'Rejected',
+        'cancelled' => $isAr ? 'ملغي' : 'Cancelled',
+    ][$s] ?? ucfirst((string) $s);
+    $offerStatusLabel = fn ($s) => $s === 'pending' ? ($isAr ? 'بانتظار ردك' : 'Awaiting your reply') : $statusLabel($s);
+    $unitLabel = fn ($u) => $isAr ? ([
+        'box' => 'علبة', 'strip' => 'شريط', 'strips' => 'شريط', 'tablet' => 'قرص', 'capsule' => 'كبسولة', 'bottle' => 'زجاجة',
+        'pack' => 'عبوة', 'piece' => 'قطعة', 'tube' => 'أنبوبة', 'vial' => 'فيال', 'ampoule' => 'أمبول', 'sachet' => 'كيس',
+    ][$u] ?? $u) : $u;
+@endphp
 @if($offersByRequest->count() > 0)
     <div class="space-y-6">
         @foreach($offersByRequest as $item)
             @php
                 $request = $item['request'];
                 $offers = $item['offers'];
+                // The cheapest offer still open is flagged, to make comparing easy.
+                $pendingOffers = collect($offers)->where('status', 'pending');
+                $bestOfferId = $pendingOffers->count() > 1 ? $pendingOffers->sortBy(fn ($o) => (float) $o->total_price)->first()->id : null;
+                $isLabRequest = in_array($request->type, ['test', 'radiology'], true);
             @endphp
 
             <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 md:p-6">
@@ -35,7 +58,7 @@
                             </p>
                         </div>
                         <span class="status-badge status-{{ $request->status }} self-start md:self-auto">
-                            {{ ucfirst($request->status) }}
+                            {{ $statusLabel($request->status) }}
                         </span>
                     </div>
                 </div>
@@ -51,8 +74,13 @@
                                             {{ app()->getLocale() === 'ar' ? 'عرض' : 'Offer' }} #{{ $offer->id }}
                                         </h4>
                                         <span class="status-badge status-{{ $offer->status }}">
-                                            {{ ucfirst($offer->status) }}
+                                            {{ $offerStatusLabel($offer->status) }}
                                         </span>
+                                        @if($offer->id === $bestOfferId)
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-bold text-white bg-emerald-600 rounded-full">
+                                                <i class="bi bi-award"></i> {{ $isAr ? 'أفضل سعر' : 'Best price' }}
+                                            </span>
+                                        @endif
                                         @if($offer->vendor_status)
                                             <span class="text-xs text-gray-500">
                                                 ({{ ucfirst(str_replace('_', ' ', $offer->vendor_status)) }})
@@ -65,9 +93,9 @@
                                             <span class="font-medium">
                                                 {{ app()->getLocale() === 'ar' ? 'المزود:' : 'Provider:' }}
                                             </span>
-                                            {{ $offer->request_type === 'test'
-                                                ? ($offer->laboratory->name ?? 'N/A')
-                                                : ($offer->pharmacy->name ?? 'N/A') }}
+                                            {{ $offer->laboratory_id
+                                                ? ($offer->laboratory->name ?? '—')
+                                                : ($offer->pharmacy->name ?? '—') }}
                                         </p>
                                         @if($request->insuranceCompany)
                                             <p class="mt-1">
@@ -85,7 +113,7 @@
                                                 </span>
                                             @endif
                                         @endif
-                                        @if($offer->request_type === 'test' && $offer->laboratory && $offer->laboratory->phone)
+                                        @if($offer->laboratory_id && $offer->laboratory && $offer->laboratory->phone)
                                             <p class="text-xs text-gray-500">
                                                 <i class="bi bi-telephone me-1"></i>
                                                 {{ $offer->laboratory->phone }}
@@ -98,24 +126,20 @@
                                         @endif
                                         @if($request->client_address_id)
                                             <div class="mt-2">
-                                                @if(is_null($offer->visit_price))
-                                                    <span class="status-badge status-rejected">
-                {{ app()->getLocale() === 'ar'
-                    ? 'المعمل لا يوفّر زيارة منزلية'
-                    : 'Home visit not available' }}
-            </span>
-                                                @elseif($offer->visit_price == 0)
-                                                    <span class="status-badge status-accepted">
-                {{ app()->getLocale() === 'ar'
-                    ? 'زيارة منزلية مجانية'
-                    : 'Free home visit' }}
-            </span>
+                                                @if($isLabRequest)
+                                                    @if(is_null($offer->visit_price))
+                                                        <span class="status-badge status-rejected">{{ $isAr ? 'المعمل لا يوفّر زيارة منزلية' : 'Home visit not available' }}</span>
+                                                    @elseif($offer->visit_price == 0)
+                                                        <span class="status-badge status-accepted">{{ $isAr ? 'زيارة منزلية مجانية' : 'Free home visit' }}</span>
+                                                    @else
+                                                        <span class="status-badge status-pending">{{ $isAr ? 'زيارة منزلية: ' : 'Home visit: ' }}{{ number_format($offer->visit_price, 2) }} {{ $cur }}</span>
+                                                    @endif
                                                 @else
-                                                    <span class="status-badge status-pending">
-                {{ app()->getLocale() === 'ar'
-                    ? 'زيارة منزلية بسعر ' . $offer->visit_price . ' ج.م'
-                    : 'Home visit: ' . $offer->visit_price . ' EGP' }}
-            </span>
+                                                    @if((float) $offer->visit_price > 0)
+                                                        <span class="status-badge status-pending"><i class="bi bi-truck"></i> {{ $isAr ? 'التوصيل: ' : 'Delivery: ' }}{{ number_format($offer->visit_price, 2) }} {{ $cur }}</span>
+                                                    @else
+                                                        <span class="status-badge status-accepted"><i class="bi bi-truck"></i> {{ $isAr ? 'توصيل مجاني' : 'Free delivery' }}</span>
+                                                    @endif
                                                 @endif
                                             </div>
                                         @endif
@@ -138,10 +162,13 @@
                                                             -
                                                             <span class="font-medium">{{ number_format($line->price ?? 0, 2) }} {{ app()->getLocale() === 'ar' ? 'ج.م' : 'EGP' }}</span>
                                                         @else
-                                                            • {{ $line->medicine->name ?? 'N/A' }}
-                                                            ({{ $line->quantity }} {{ $line->unit ?? '' }})
-                                                            -
-                                                            <span class="font-medium">{{ number_format($line->price ?? 0, 2) }} {{ app()->getLocale() === 'ar' ? 'ج.م' : 'EGP' }}</span>
+                                                            <div class="flex items-start justify-between gap-3">
+                                                                <span class="min-w-0">• <bdi>{{ $line->medicine->name ?? '—' }}</bdi></span>
+                                                                <span class="shrink-0 text-end whitespace-nowrap">
+                                                                    <span class="text-xs text-gray-500">{{ $line->quantity }} {{ $unitLabel($line->unit) }} × {{ number_format($line->price ?? 0, 2) }}</span>
+                                                                    <span class="block font-medium text-gray-800">{{ number_format(($line->price ?? 0) * max(1, (int) $line->quantity), 2) }} {{ $cur }}</span>
+                                                                </span>
+                                                            </div>
                                                         @endif
                                                     </li>
                                                 @endforeach
@@ -161,7 +188,7 @@
                             </div>
                             @php
                                 $existingReview = \App\Models\Review::where('offer_id', $offer->id)
-                                    ->where('client_id', auth()->id())
+                                    ->where('client_id', auth('client')->id())
                                     ->first();
                             @endphp
                             @if($existingReview)

@@ -117,25 +117,25 @@
 				<table class="min-w-full divide-y divide-gray-200">
 					<thead class="bg-gray-50">
 						<tr>
-							<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">
 								{{ app()->getLocale() === 'ar' ? 'رقم الطلب' : 'Order ID' }}
 							</th>
-							<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">
 								{{ app()->getLocale() === 'ar' ? 'المقدم' : 'Provider' }}
 							</th>
-							<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">
 								{{ app()->getLocale() === 'ar' ? 'الإجمالي' : 'Total Price' }}
 							</th>
-							<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">
 								{{ app()->getLocale() === 'ar' ? 'الحالة' : 'Status' }}
 							</th>
-							<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">
 								{{ app()->getLocale() === 'ar' ? 'الدفع' : 'Payment' }}
 							</th>
-							<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">
 								{{ app()->getLocale() === 'ar' ? 'تاريخ الإنشاء' : 'Created At' }}
 							</th>
-							<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">
 								{{ app()->getLocale() === 'ar' ? 'التقييم' : 'Review' }}
 							</th>
 						</tr>

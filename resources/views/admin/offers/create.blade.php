@@ -1,13 +1,43 @@
-@extends(auth()->check() && auth()->user()->laboratory_id ? 'laboratories.layouts.dashboard' : 'admin.layouts.admin')
+{{-- Each provider sees the offer form inside its own panel (it used to show pharmacists the admin menu). --}}
+@extends(auth()->user()?->laboratory_id ? 'laboratories.layouts.dashboard' : (auth()->user()?->pharmacy_id ? 'pharmacies.layouts.dashboard' : 'admin.layouts.admin'))
 
 @section('title', app()->getLocale() === 'ar' ? 'إنشاء عرض' : 'Create Offer')
+@section('page-title', app()->getLocale() === 'ar' ? 'تقديم عرض سعر' : 'Send a price offer')
 
 @section('page-description', app()->getLocale() === 'ar' ? 'إنشاء عرض جديد للطلب' : 'Create a new offer for the request')
 
 @push('styles')
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    {{-- The RTL build in Arabic, so arrows, paddings and alignment mirror correctly. --}}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap{{ app()->getLocale() === 'ar' ? '.rtl' : '' }}.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <style>
+        /* Phones: each offer line becomes a labelled card instead of a squeezed
+           7-column table row, so names, units and prices stay readable. */
+        @media (max-width: 640px) {
+            #offerLinesContainer table thead { display: none; }
+            #offerLinesContainer table, #offerLinesContainer tbody { display: block; width: 100%; }
+            #offerLinesContainer tr.offer-line, #offerLinesContainer tbody > tr {
+                display: block; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px;
+                margin-bottom: 12px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+            }
+            #offerLinesContainer tbody > tr > td {
+                display: flex; align-items: center; justify-content: space-between; gap: 12px;
+                border: 0; padding: 6px 0; text-align: start !important; width: 100% !important;
+            }
+            #offerLinesContainer tbody > tr > td::before {
+                content: attr(data-label); flex: 0 0 38%; font-size: 12px; font-weight: 600; color: #64748b;
+            }
+            #offerLinesContainer tbody > tr > td[data-label=""]::before { content: none; }
+            #offerLinesContainer tbody > tr > td > * { flex: 1 1 auto; min-width: 0; }
+            #offerLinesContainer tbody > tr > td .offer-price { font-weight: 700; font-size: 1rem; }
+            #offerLinesContainer tbody > tr > td:last-child .btn { flex: 1; }
+            /* The medicine name gets its own full-width row. */
+            #offerLinesContainer tbody > tr > td:first-child { flex-wrap: wrap; }
+            #offerLinesContainer tbody > tr > td:first-child::before { flex-basis: 100%; }
+            #offerLinesContainer tbody > tr > td:first-child > * { flex-basis: 100%; }
+        }
+        /* Medicine names (mostly English) take their own direction inside Arabic pages. */
+        .select2-selection__rendered, .select2-results__option { unicode-bidi: plaintext; text-align: start; }
         :root {
             --primary: #0d9488;
             --primary-dark: #0f766e;
@@ -649,7 +679,7 @@
                     @if($clientRequest->type == 'medicine')
                             <div class="col-md-6">
                                 <label for="visit_price" class="form-label">
-                                    {{ app()->getLocale() === 'ar' ? 'سعر التوصيل' : 'delivrey Price' }}
+                                    {{ app()->getLocale() === 'ar' ? 'سعر التوصيل' : 'Delivery fee' }}
                                 </label>
 
                                 <div class="input-group">
@@ -1021,12 +1051,19 @@
     </div>
 @endsection
 
+@php
+    $offerUnits = app()->getLocale() === 'ar'
+        ? ['box' => 'علبة', 'strip' => 'شريط', 'tablet' => 'قرص', 'capsule' => 'كبسولة', 'bottle' => 'زجاجة', 'pack' => 'عبوة', 'piece' => 'قطعة', 'tube' => 'أنبوبة', 'vial' => 'فيال', 'ampoule' => 'أمبول', 'sachet' => 'كيس']
+        : ['box' => 'box', 'strip' => 'strip', 'tablet' => 'tablet', 'capsule' => 'capsule', 'bottle' => 'bottle', 'pack' => 'pack', 'piece' => 'piece', 'tube' => 'tube', 'vial' => 'vial', 'ampoule' => 'ampoule', 'sachet' => 'sachet'];
+    $offerLabels = app()->getLocale() === 'ar'
+        ? ['medicine' => 'الدواء', 'form' => 'الشكل', 'official' => 'السعر الرسمي', 'quantity' => 'الكمية', 'unit' => 'الوحدة', 'price' => 'سعرك (جنيه)', 'remove' => 'إزالة', 'selectMedicine' => 'ابحث عن دواء', 'test' => 'التحليل', 'testAr' => 'بالعربي']
+        : ['medicine' => 'Medicine', 'form' => 'Form', 'official' => 'Official price', 'quantity' => 'Quantity', 'unit' => 'Unit', 'price' => 'Your price (EGP)', 'remove' => 'Remove', 'selectMedicine' => 'Search a medicine', 'test' => 'Test', 'testAr' => 'Arabic name'];
+@endphp
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
     <script>
-        const medicines = {!! json_encode($medicines ?? [], JSON_UNESCAPED_UNICODE) !!};
         const tests = {!! json_encode($tests ?? [], JSON_UNESCAPED_UNICODE) !!};
         const testPrices = {!! json_encode($testPrices ?? [], JSON_UNESCAPED_UNICODE) !!};
         const laboratoryId = {{ auth()->user()->laboratory_id ?? 'null' }};
@@ -1039,6 +1076,10 @@
             : 'http://' . $img;
     })
 ) !!};
+        const MEDICINE_SEARCH_URL = @json(route('medicines.search'));
+        // Unit codes are stored; only the label is translated.
+        const UNITS = @json($offerUnits);
+        const L = @json($offerLabels);
         const requestLines = {!! json_encode($linesData ?? [], JSON_UNESCAPED_UNICODE) !!};
 
         let offerLines = [...requestLines];
@@ -1048,6 +1089,7 @@
             $('.select2').select2({ width: '100%' });
             initImageCarousel();
             initOfferLines();
+            $(document).on('input change', '#visit_price', updateTotal);
 
             // Only initialize visit price toggle for non-medicine requests with address
             if (!isMedicineRequest && {{ $clientRequest->client_address_id ? 'true' : 'false' }}) {
@@ -1149,6 +1191,7 @@
 
         function renderOfferLines() {
             const container = $('#offerLinesContainer').empty();
+            const pendingSelects = [];
             if (offerLines.length === 0) {
                 $('#noOfferLinesMsg').show();
                 updateTotal();
@@ -1190,27 +1233,27 @@
                         }
                         renderOfferLines();
                     });
-                    row.append($('<td>').append(testSelect));
-                    row.append($('<td>').text(line.test_name_ar || '-'));
-                    row.append($('<td class="text-center">').append(
-                        $('<input type="number" min="0" step="0.01" class="form-control form-control-sm">')
+                    row.append($('<td data-label="' + (L.test || 'Test') + '">').append(testSelect));
+                    row.append($('<td data-label="' + (L.testAr || '') + '">').text(line.test_name_ar || '-'));
+                    row.append($('<td class="text-center" data-label="' + L.price + '">').append(
+                        $('<input type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm offer-price">')
                             .attr('name', `offer_lines[${i}][price]`)
                             .val(line.price)
                             .on('input', function() { line.price = $(this).val(); updateTotal(); })
                     ));
-                    row.append($('<td class="text-center">').append($('<button type="button" class="btn btn-danger btn-sm">{{ app()->getLocale() === 'ar' ? 'إزالة' : 'Remove' }}</button>')
+                    row.append($('<td class="text-center" data-label="">').append($('<button type="button" class="btn btn-outline-danger btn-sm">{{ app()->getLocale() === 'ar' ? 'إزالة' : 'Remove' }}</button>')
                         .click(() => { offerLines.splice(i, 1); renderOfferLines(); })));
 
                     tbody.append(row);
 
-                    $(`#test_select_${i}`).select2({ width: '100%', dropdownParent: container });
+                    pendingSelects.push(() => testSelect.select2({ width: '100%', dropdownParent: container }));
                 });
             } else {
                 thead.html(`
             <tr>
                 <th width="25%">{{ app()->getLocale() === 'ar' ? 'الدواء' : 'Medicine' }}</th>
                 <th width="12%" class="text-center">{{ app()->getLocale() === 'ar' ? 'صيغة الدواء' : 'Dosage Form' }}</th>
-                <th width="10%" class="text-center">{{ app()->getLocale() === 'ar' ? 'السعر القديم' : 'Old Price' }}</th>
+                <th width="10%" class="text-center">{{ app()->getLocale() === 'ar' ? 'السعر الرسمي' : 'Official price' }}</th>
                 <th width="8%" class="text-center">{{ app()->getLocale() === 'ar' ? 'الكمية' : 'Quantity' }}</th>
                 <th width="10%" class="text-center">{{ app()->getLocale() === 'ar' ? 'الوحدة' : 'Unit' }}</th>
                 <th width="12%" class="text-center">{{ app()->getLocale() === 'ar' ? 'السعر' : 'Price' }} ({{ app()->getLocale() === 'ar' ? 'جنيه' : 'EGP' }})</th>
@@ -1218,52 +1261,71 @@
             </tr>
         `);
                 offerLines.forEach((line, i) => {
-                    const row = $('<tr>');
+                    const row = $('<tr class="offer-line">');
+                    // Medicines are searched live (the whole catalogue used to be
+                    // rendered into every line's dropdown).
                     const medSelect = $('<select class="form-select form-select-sm">')
                         .attr('name', `offer_lines[${i}][medicine_id]`)
-                        .attr('id', `medicine_select_${i}`)
-                        .append('<option value="">{{ app()->getLocale() === 'ar' ? 'اختر الدواء' : 'Select medicine' }} ({{ $clientRequest->medicineLines->count() }})</option>');
-                    Object.entries(medicines).forEach(([id, med]) => medSelect.append(`<option value="${id}" data-dosage-form="${med.dosage_form}" data-old-price="${med.old_price}">${med.name}</option>`));
-                    medSelect.val(line.medicine_id).on('change', function() {
-                        const medId = $(this).val();
-                        const selectedMed = medicines[medId];
-                        if (selectedMed) {
-                            line.medicine_id = medId;
-                            line.medicine_name = selectedMed.name;
-                            line.dosage_form = selectedMed.dosage_form;
-                            line.old_price = selectedMed.old_price;
-                        }
-                        renderOfferLines();
-                    });
-                    row.append($('<td>').append(medSelect));
-                    row.append($('<td class="text-center">').text(line.dosage_form || '-'));
-                    row.append($('<td class="text-center">').text(line.old_price || '0.00'));
-                    row.append($('<td class="text-center">').append(
-                        $('<input type="number" min="1" class="form-control form-control-sm">')
+                        .attr('id', `medicine_select_${i}`);
+                    if (line.medicine_id) {
+                        medSelect.append(new Option(line.medicine_name || ('#' + line.medicine_id), line.medicine_id, true, true));
+                    }
+                    row.append($('<td data-label="' + L.medicine + '">').append(medSelect));
+                    row.append($('<td class="text-center" data-label="' + L.form + '">').text(line.dosage_form || '-'));
+                    row.append($('<td class="text-center" data-label="' + L.official + '">').text(line.old_price ? Number(line.old_price).toFixed(2) : '-'));
+                    row.append($('<td class="text-center" data-label="' + L.quantity + '">').append(
+                        $('<input type="number" min="1" inputmode="numeric" class="form-control form-control-sm">')
                             .attr('name', `offer_lines[${i}][quantity]`)
                             .val(line.quantity)
                             .on('input', function(e) { line.quantity = e.target.value; updateTotal(); })
                     ));
-                    row.append($('<td class="text-center">').append(
-                        $('<select class="form-select form-select-sm"><option>{{ app()->getLocale() === 'ar' ? 'العلبة' : 'box' }}</option><option>{{ app()->getLocale() === 'ar' ? 'العلب' : 'strips' }}</option><option>{{ app()->getLocale() === 'ar' ? 'الزجاجة' : 'bottle' }}</option><option>{{ app()->getLocale() === 'ar' ? 'العلب' : 'pack' }}</option><option>{{ app()->getLocale() === 'ar' ? 'القطعة' : 'piece' }}</option><option>{{ app()->getLocale() === 'ar' ? 'الجرة' : 'tablet' }}</option><option>{{ app()->getLocale() === 'ar' ? 'الحبة' : 'capsule' }}</option><option>{{ app()->getLocale() === 'ar' ? 'العلبة' : 'vial' }}</option><option>{{ app()->getLocale() === 'ar' ? 'العلبة' : 'ampoule' }}</option></select>')
-                            .attr('name', `offer_lines[${i}][unit]`)
-                            .val(line.unit)
-                            .on('change', e => { line.unit = e.target.value; })
-                    ));
-                    row.append($('<td class="text-center">').append(
-                        $('<input type="number" min="0" step="0.01" class="form-control form-control-sm">')
+                    const unitSelect = $('<select class="form-select form-select-sm">').attr('name', `offer_lines[${i}][unit]`);
+                    Object.entries(UNITS).forEach(([code, label]) => unitSelect.append(new Option(label, code)));
+                    if (line.unit && !UNITS[line.unit]) unitSelect.append(new Option(line.unit, line.unit));
+                    unitSelect.val(line.unit || 'box').on('change', e => { line.unit = e.target.value; });
+                    row.append($('<td class="text-center" data-label="' + L.unit + '">').append(unitSelect));
+                    row.append($('<td class="text-center" data-label="' + L.price + '">').append(
+                        $('<input type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm offer-price" required>')
                             .attr('name', `offer_lines[${i}][price]`)
                             .val(line.price)
                             .on('input', e => { line.price = e.target.value; updateTotal(); })
                     ));
-                    row.append($('<td class="text-center">').append($('<button type="button" class="btn btn-danger btn-sm">{{ app()->getLocale() === 'ar' ? 'إزالة' : 'Remove' }}</button>').click(() => { offerLines.splice(i, 1); renderOfferLines(); })));
+                    row.append($('<td class="text-center" data-label="">').append($('<button type="button" class="btn btn-outline-danger btn-sm">' + L.remove + '</button>').click(() => { offerLines.splice(i, 1); renderOfferLines(); })));
                     tbody.append(row);
-                    $(`#medicine_select_${i}`).select2({ width: '100%', dropdownParent: container });
+                    // Set up once the table is in the page (looking it up by id
+                    // before that found nothing, so select2 never attached).
+                    pendingSelects.push(() => medSelect.select2({
+                        width: '100%',
+                        dropdownParent: container,
+                        placeholder: L.selectMedicine,
+                        minimumInputLength: 2,
+                        // Each name takes its own direction (English names inside Arabic pages).
+                        templateSelection: (m) => $('<span dir="auto"></span>').text(m.text),
+                        templateResult: (m) => m.id ? $('<span dir="auto"></span>').text(m.text) : m.text,
+                        ajax: {
+                            url: MEDICINE_SEARCH_URL,
+                            delay: 250,
+                            data: (params) => ({ search: params.term, page: params.page || 1 }),
+                            processResults: (res) => ({
+                                results: (res.data || []).map(m => ({ id: m.id, text: m.text + (m.arabic ? ' - ' + m.arabic : ''), name: m.text, dosage_form: m.dosage_form, price: m.price })),
+                                pagination: { more: !!res.next_page_url },
+                            }),
+                        },
+                    }).on('select2:select', function (e) {
+                        const m = e.params.data;
+                        line.medicine_id = m.id;
+                        line.medicine_name = m.name || m.text;
+                        line.dosage_form = m.dosage_form || '';
+                        line.old_price = m.price || '';
+                        if (!line.price) line.price = m.price || '';
+                        renderOfferLines();
+                    }));
                 });
             }
 
             table.append(thead, tbody);
             container.append(table);
+            pendingSelects.forEach(fn => fn());
             updateTotal();
         }
 
@@ -1271,8 +1333,8 @@
         function updateTotal() {
             let total = offerLines.reduce((sum, line) => sum + (parseFloat(line.price) || 0) * (parseFloat(line.quantity) || 1), 0);
 
-            // Only add visit price for non-medicine requests with address
-            if (!isMedicineRequest && {{ $clientRequest->client_address_id ? 'true' : 'false' }}) {
+            // Delivery fee (pharmacy) / home-visit fee (lab) is part of what the patient pays.
+            if ($('#visit_price').length && (isMedicineRequest || {{ $clientRequest->client_address_id ? 'true' : 'false' }})) {
                 total += parseFloat($('#visit_price').val()) || 0;
             }
 

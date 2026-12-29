@@ -24,6 +24,7 @@
 		@else
 			{{ $order->pharmacy?->name ?? 'N/A' }}
 		@endif
+		@include('client.orders.partials.order-items', ['order' => $order])
 	</td>
 	<td class="px-4 py-3 text-sm text-gray-700">
 		<span class="font-semibold">{{ number_format($order->total_price ?? 0, 2) }} {{ app()->getLocale() === 'ar' ? 'ج.م' : 'EGP' }}</span>
@@ -90,7 +91,7 @@
 										id="star-row-{{ $i }}-{{ $order->id }}"
 										name="rating"
 										value="{{ $i }}"
-										{{ $i == 1 ? 'checked' : '' }}
+										
 										required
 									>
 									<label for="star-row-{{ $i }}-{{ $order->id }}">★</label>

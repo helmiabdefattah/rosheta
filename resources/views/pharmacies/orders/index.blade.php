@@ -48,13 +48,13 @@
 				<table class="min-w-full divide-y divide-gray-200 stack-table-mobile">
 					<thead class="bg-gray-50">
 						<tr>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'رقم الطلب' : 'Order ID' }}</th>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'العميل' : 'Client' }}</th>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الإجمالي' : 'Total Price' }}</th>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الحالة' : 'Status' }}</th>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الدفع' : 'Payment' }}</th>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'تاريخ الإنشاء' : 'Created At' }}</th>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الإجراءات' : 'Actions' }}</th>
+							<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'رقم الطلب' : 'Order ID' }}</th>
+							<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'العميل' : 'Client' }}</th>
+							<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الإجمالي' : 'Total Price' }}</th>
+							<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الحالة' : 'Status' }}</th>
+							<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الدفع' : 'Payment' }}</th>
+							<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'تاريخ الإنشاء' : 'Created At' }}</th>
+							<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الإجراءات' : 'Actions' }}</th>
 						</tr>
 					</thead>
 					<tbody class="bg-white divide-y divide-gray-200">
@@ -76,24 +76,48 @@
 									<span class="text-sm font-semibold text-slate-800">#{{ $order->id }}</span>
 								</td>
 								<td class="px-6 py-4 whitespace-nowrap" data-label="{{ $l ? 'العميل' : 'Client' }}">
-									<div class="text-sm text-slate-800">{{ $order->request?->client?->name ?? 'N/A' }}</div>
-									<div class="text-xs text-slate-500">{{ $order->request?->client?->phone_number ?? '' }}</div>
+									@php
+										$client = $order->request?->client;
+										$address = $order->request?->address;
+										$addressText = $address ? collect([$address->address, $address->area?->name, $address->city?->name])->filter()->implode(', ') : null;
+									@endphp
+									<div class="whitespace-normal">
+										<div class="text-sm text-slate-800">{{ $client?->name ?? '—' }}</div>
+										@if($client?->phone_number)
+											<a href="tel:{{ $client->phone_number }}" class="block text-xs text-primary hover:underline" dir="ltr">📞 {{ $client->phone_number }}</a>
+										@endif
+										@if($addressText)
+											<div class="text-xs text-slate-500 mt-0.5 max-w-[16rem]">📍 <bdi>{{ $addressText }}</bdi></div>
+										@endif
+									</div>
 								</td>
 								<td class="px-6 py-4 whitespace-nowrap" data-label="{{ $l ? 'الإجمالي' : 'Total Price' }}">
-									<span class="text-sm font-semibold text-slate-800">{{ number_format($order->total_price ?? 0, 2) }} {{ $l ? 'ج.م' : 'EGP' }}</span>
+									<div class="whitespace-normal">
+										<span class="text-sm font-semibold text-slate-800">{{ number_format($order->total_price ?? 0, 2) }} {{ $l ? 'ج.م' : 'EGP' }}</span>
+										@if($order->lines->isNotEmpty())
+											<details class="mt-1 group">
+												<summary class="cursor-pointer text-xs text-slate-500 hover:text-primary list-none">{{ $l ? 'المحتويات' : 'Items' }} ({{ $order->lines->count() }}) ▾</summary>
+												<ul class="mt-1 space-y-0.5 text-xs text-slate-700">
+													@foreach($order->lines as $line)
+														<li><bdi>{{ $line->medicine->name ?? '—' }}</bdi> — {{ $line->quantity }} × {{ number_format((float) $line->price, 2) }}</li>
+													@endforeach
+												</ul>
+											</details>
+										@endif
+									</div>
 								</td>
 								<td class="px-6 py-4 whitespace-nowrap" data-label="{{ $l ? 'الحالة' : 'Status' }}">
-									<span class="px-2 py-1 text-xs font-semibold rounded-full {{ $statusColors[$order->status] ?? 'bg-gray-100 text-gray-800' }}">
+									<span class="inline-flex w-auto px-2 py-1 text-xs font-semibold rounded-full {{ $statusColors[$order->status] ?? 'bg-gray-100 text-gray-800' }}">
 										{{ $statusLabels[$order->status] ?? ucfirst($order->status) }}
 									</span>
 								</td>
 								<td class="px-6 py-4 whitespace-nowrap" data-label="{{ $l ? 'الدفع' : 'Payment' }}">
 									@if($order->payed)
-										<span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+										<span class="inline-flex w-auto px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
 											{{ $l ? 'مدفوع' : 'Paid' }}
 										</span>
 									@else
-										<span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
+										<span class="inline-flex w-auto px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
 											{{ $l ? 'غير مدفوع' : 'Unpaid' }}
 										</span>
 									@endif

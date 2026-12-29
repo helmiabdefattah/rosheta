@@ -236,16 +236,11 @@
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 @php
-	$medicines = $medicines ?? \App\Models\Medicine::select('id','name','arabic','dosage_form','price')->orderBy('name')->limit(1500)->get();
-	$medicinesList = ($medicines ?? collect())->map(function($m){
-		return [
-			'id' => $m->id,
-			'name' => $m->name,
-			'arabic' => $m->arabic ?? '',
-			'dosage_form' => $m->dosage_form ?? '',
-			'price' => $m->price ?? null,
-		];
-	})->values();
+	// Medicines are searched as the patient types (whole catalogue), not preloaded.
+	$medicineSearchUrl = route('medicines.search');
+	$unitLabels = app()->getLocale() === 'ar'
+		? ['box' => 'علبة', 'strip' => 'شريط', 'tablet' => 'قرص', 'capsule' => 'كبسولة', 'bottle' => 'زجاجة', 'ml' => 'مل', 'drop' => 'نقطة', 'tube' => 'أنبوبة', 'gram' => 'جرام', 'piece' => 'قطعة', 'vial' => 'فيال', 'ampoule' => 'أمبول', 'spray' => 'بخاخ', 'pack' => 'عبوة']
+		: (object) [];
 	$placeholderSearch = app()->getLocale() === 'ar' ? 'ابحث واختر دواء' : 'Search and select a medicine';
 	$labelMedicine = app()->getLocale() === 'ar' ? 'دواء' : 'Medicine';
 	$selectMedicineText = app()->getLocale() === 'ar' ? 'اختر دواء' : 'Select a medicine';
@@ -258,7 +253,11 @@
 <script>
 	(function($){
 		'use strict';
-		const medicines = @json($medicinesList);
+		const medicineSearchUrl = @json($medicineSearchUrl);
+		const minChars = 2;
+		const typeMoreText = @json(app()->getLocale() === 'ar' ? 'اكتب حرفين على الأقل (بالعربي أو الإنجليزي أو المادة الفعالة)' : 'Type at least 2 letters (English, Arabic or active ingredient)');
+		const noResultsText = @json(app()->getLocale() === 'ar' ? 'لا توجد نتائج — يمكنك رفع صورة الروشتة بدلًا من ذلك' : 'No match — you can upload a photo of the prescription instead');
+		const searchingText = @json(app()->getLocale() === 'ar' ? 'جارٍ البحث…' : 'Searching…');
 		const placeholderSearch = @json($placeholderSearch);
 		const labelMedicine = @json($labelMedicine);
 		const selectMedicineText = @json($selectMedicineText);
@@ -266,21 +265,23 @@
 		const qtyLabel = @json($qtyLabel);
 		const unitLabel = @json($unitLabel);
 
+		// Most people order whole boxes, so "box" comes first; codes are stored, labels translated.
+		const UNIT_LABELS = @json($unitLabels);
 		function getUnitsForDosageForm(dosageForm) {
 			if (!dosageForm) return ['box','pack','piece'];
 			const f = (dosageForm || '').toLowerCase();
-			if (f.includes('tablet') || f.includes('tab') || f.includes('قرص')) return ['tablet','strip','box'];
-			if (f.includes('capsule') || f.includes('cap') || f.includes('كبسولة')) return ['capsule','strip','box'];
-			if (f.includes('syrup') || f.includes('suspension') || f.includes('شراب')) return ['bottle','ml','box'];
-			if (f.includes('drop') || f.includes('قطرة')) return ['bottle','ml','drop'];
-			if (f.includes('ointment') || f.includes('cream') || f.includes('مرهم') || f.includes('كريم')) return ['tube','gram','piece'];
-			if (f.includes('injection') || f.includes('vial') || f.includes('amp') || f.includes('ampoule')) return ['vial','ampoule','box'];
-			if (f.includes('spray')) return ['bottle','spray'];
+			if (f.includes('tablet') || f.includes('tab') || f.includes('قرص')) return ['box','strip','tablet'];
+			if (f.includes('capsule') || f.includes('cap') || f.includes('كبسولة')) return ['box','strip','capsule'];
+			if (f.includes('syrup') || f.includes('suspension') || f.includes('شراب')) return ['bottle','box'];
+			if (f.includes('drop') || f.includes('قطرة')) return ['bottle','box'];
+			if (f.includes('ointment') || f.includes('cream') || f.includes('مرهم') || f.includes('كريم')) return ['tube','box','piece'];
+			if (f.includes('injection') || f.includes('vial') || f.includes('amp') || f.includes('ampoule')) return ['box','vial','ampoule'];
+			if (f.includes('spray')) return ['bottle','box'];
 			return ['box','pack','piece'];
 		}
 
 		function buildUnitOptions(units) {
-			return units.map(u => `<option value="${u}">${u}</option>`).join('');
+			return units.map(u => `<option value="${u}">${UNIT_LABELS[u] || u}</option>`).join('');
 		}
 
 		function updateRowUnits($row, dosageForm) {
@@ -324,20 +325,43 @@
 			$('#medicinesContainer').append(html);
 			const $select = $(`.medicine-item[data-med-id="${rowId}"] .medicine-select`);
 			const $row = $(`.medicine-item[data-med-id="${rowId}"]`);
-			const data = medicines.map(m => ({
-				id: m.id,
-				text: `${m.name || ''}${m.arabic ? ' - ' + m.arabic : ''}${m.dosage_form ? ' (' + m.dosage_form + ')' : ''}`
-			}));
 			$select.select2({
-				data,
 				placeholder: placeholderSearch,
 				allowClear: true,
-				width: '100%'
+				width: '100%',
+				minimumInputLength: minChars,
+				templateSelection: (m) => $('<span dir="auto"></span>').text(m.text),
+				language: {
+					inputTooShort: () => typeMoreText,
+					noResults: () => noResultsText,
+					searching: () => searchingText,
+				},
+				ajax: {
+					url: medicineSearchUrl,
+					delay: 250,
+					data: (params) => ({ search: params.term, page: params.page || 1 }),
+					processResults: (res) => ({
+						results: (res.data || []).map(m => ({
+							id: m.id,
+							text: `${m.text || ''}${m.arabic ? ' - ' + m.arabic : ''}`,
+							dosage_form: m.dosage_form || '',
+							price: m.price,
+						})),
+						pagination: { more: !!res.next_page_url },
+					}),
+				},
+				// Show the guide price under each name so the patient picks the right pack.
+				templateResult: (m) => {
+					if (!m.id) return m.text;
+					const $el = $('<div class="py-0.5"></div>');
+					$el.append($('<div class="text-sm" dir="auto"></div>').text(m.text));
+					const meta = [m.dosage_form, m.price ? `${Number(m.price).toFixed(2)} ${@json(app()->getLocale() === 'ar' ? 'ج.م' : 'EGP')}` : ''].filter(Boolean).join(' · ');
+					if (meta) $el.append($('<div class="text-xs opacity-70"></div>').text(meta));
+					return $el;
+				},
 			});
 			$select.on('select2:select', function (e) {
-				const medId = $(this).val();
-				const med = medicines.find(mm => String(mm.id) === String(medId));
-				updateRowUnits($row, med ? med.dosage_form : '');
+				updateRowUnits($row, e.params.data.dosage_form || '');
 			});
 		}
 		$(document).on('click','#addMedicineBtn', addMedicineRow);

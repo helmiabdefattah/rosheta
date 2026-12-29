@@ -8,6 +8,8 @@ use App\Models\Offer;
 use App\Models\OfferLine;
 use App\Models\Order;
 use Illuminate\Http\Request;
+use App\Services\OfferAcceptance;
+use App\Services\OfferAcceptanceException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -160,77 +162,22 @@ class ClientOfferController extends Controller
         ]);
     }
 
-    public function accept(Offer $offer)
+    public function accept(Offer $offer, OfferAcceptance $acceptance)
     {
         $client = Auth::guard('client')->user();
 
-        // Ensure the offer belongs to a request owned by the client
-        if ($offer->request->client_id !== $client->id) {
-            abort(403);
-        }
-
-        // Ensure offer is pending
-        if ($offer->status !== 'pending') {
-            return back()->withErrors(['error' => 'Only pending offers can be accepted.']);
-        }
-
         try {
-            DB::transaction(function() use ($offer) {
-                // Accept this offer
-                $offer->update(['status' => 'accepted']);
+            $acceptance->accept($offer, $client);
+        } catch (OfferAcceptanceException $e) {
+            abort_if($e->status === 403, 403);
 
-                // Reject all other offers for the same request
-                Offer::where('client_request_id', $offer->client_request_id)
-                    ->where('id', '!=', $offer->id)
-                    ->update(['status' => 'rejected']);
-
-                // Update request status
-                $offer->request->update(['status' => 'confirmed']);
-
-                // Create order from accepted offer
-                Order::create([
-                    'client_request_id' => $offer->client_request_id,
-                    'pharmacy_id' => $offer->pharmacy_id,
-                    'laboratory_id' => $offer->laboratory_id,
-                    'user_id' => $offer->user_id,
-                    'offer_id' => $offer->id,
-                    'status' => 'preparing',
-                    'payment_method' => 'cash',
-                    'payed' => false,
-                    'total_price' => $offer->total_price,
-                ]);
-
-                // Reload offer with relationships for notification
-                $offer->refresh();
-                $offer->load(['request.client', 'pharmacy', 'laboratory', 'user']);
-
-                // Notify the offer creator (pharmacy/lab owner) about acceptance
-                if ($offer->user) {
-                    try {
-                        $offer->user->notify(new \App\Notifications\OfferAcceptedNotification($offer));
-                        \Log::info('OfferAcceptedNotification dispatched', [
-                            'offer_id' => $offer->id,
-                            'user_id' => $offer->user->id,
-                            'user_fcm_web' => !empty($offer->user->fcm_token_web),
-                            'user_fcm_mobile' => !empty($offer->user->fcm_token_mobile),
-                        ]);
-                    } catch (\Exception $e) {
-                        \Log::error('Failed to dispatch OfferAcceptedNotification', [
-                            'offer_id' => $offer->id,
-                            'user_id' => $offer->user->id,
-                            'error' => $e->getMessage(),
-                        ]);
-                    }
-                }
-            });
-
-            return redirect()->route('client.offers.index')
-                ->with('success', app()->getLocale() === 'ar'
-                    ? 'تم قبول العرض بنجاح'
-                    : 'Offer accepted successfully');
-        } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Failed to accept offer: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => $e->userMessage()]);
         }
+
+        return redirect()->route('client.orders.index')
+            ->with('success', app()->getLocale() === 'ar'
+                ? 'تم قبول العرض وإنشاء الطلب بنجاح'
+                : 'Offer accepted — your order has been placed');
     }
 
     public function reject(Offer $offer)
@@ -248,6 +195,7 @@ class ClientOfferController extends Controller
         }
 
         $offer->update(['status' => 'rejected']);
+        \App\Services\OfferAcceptance::notifyNotChosen($offer, \App\Notifications\OfferNotChosenNotification::REASON_DECLINED);
 
         return redirect()->route('client.offers.index')
             ->with('success', app()->getLocale() === 'ar'
