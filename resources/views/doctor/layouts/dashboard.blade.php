@@ -54,7 +54,7 @@
 <body class="bg-gray-100 text-slate-800 font-sans antialiased overflow-hidden">
 <div class="flex h-screen w-full">
     <div id="mobile-overlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"></div>
-    <aside id="sidebar" class="fixed lg:static inset-y-0 z-50 w-64 bg-sidebar text-white flex flex-col shadow-2xl sidebar-transition sidebar-closed-ltr lg:translate-x-0 h-full">
+    <aside id="sidebar" class="fixed lg:static inset-y-0 z-50 w-64 bg-sidebar text-white flex flex-col shadow-2xl sidebar-transition {{ app()->getLocale() === 'ar' ? 'sidebar-closed-rtl' : 'sidebar-closed-ltr' }} lg:translate-x-0 h-full">
         <div class="h-16 flex items-center px-6 border-b border-slate-800/50">
             <a href="{{ route('doctor.dashboard') }}" class="flex items-center gap-3">
                 @if(file_exists(public_path('images/mo-logo.png')))
@@ -174,7 +174,6 @@ document.getElementById('open-sidebar')?.addEventListener('click', function(){ d
 document.getElementById('close-sidebar')?.addEventListener('click', closeSidebar);
 document.getElementById('mobile-overlay')?.addEventListener('click', closeSidebar);
 function closeSidebar(){ var isRtl = document.documentElement.dir === 'rtl'; document.getElementById('sidebar').classList.add(isRtl ? 'sidebar-closed-rtl' : 'sidebar-closed-ltr'); document.getElementById('mobile-overlay').classList.add('hidden'); }
-if (document.documentElement.dir === 'rtl') document.getElementById('sidebar').classList.remove('sidebar-closed-ltr').classList.add('sidebar-closed-rtl');
 
 if (typeof toastr !== 'undefined') {
     toastr.options = { closeButton: true, newestOnTop: true, progressBar: true, positionClass: 'toast-top-right', preventDuplicates: false, timeOut: 5000 };
