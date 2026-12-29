@@ -41,6 +41,13 @@ class ClientRequestController extends Controller
 
     public function destroy(ClientRequest $clientRequest)
     {
+        if (\App\Models\Order::where('client_request_id', $clientRequest->id)->exists()) {
+            return redirect()->route('admin.client-requests.index')->with('error', app()->getLocale() === 'ar'
+                ? 'لا يمكن حذف طلب قُبل عرض عليه.'
+                : 'This request became an order, so it cannot be deleted.');
+        }
+
+        $clientRequest->offers()->delete(); // their lines go with them
         $clientRequest->delete();
 
         return redirect()->route('admin.client-requests.index')

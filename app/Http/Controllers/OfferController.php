@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class OfferController extends Controller
 {
@@ -31,6 +32,9 @@ class OfferController extends Controller
         abort_unless($clientRequest->visibleToStaff(auth()->user()), 403);
 
         $clientRequest->load(['lines.medicine', 'lines.medicalTest']);
+        if (auth()->user()->pharmacy_id) {
+            $clientRequest->maskForPharmacy();
+        }
 
         // Prepare tests array
         $tests = MedicalTest::get()->mapWithKeys(function ($test) {
@@ -149,6 +153,8 @@ class OfferController extends Controller
             'client_request_id' => 'required|exists:client_requests,id',
             'visit_price' => 'nullable|numeric|min:0|max:100000',
             'insurance_supported' => 'nullable|boolean',
+            'note' => 'nullable|string|max:500',
+            'delivery_minutes' => ['nullable', Rule::in(array_keys(Offer::deliveryTimes()))],
             'offer_lines' => 'required|array|min:1',
             'offer_lines.*.price' => 'required|numeric|min:0|max:1000000',
         ]);
@@ -192,7 +198,7 @@ class OfferController extends Controller
         $total = (float) $visitPrice + collect($request->offer_lines)->sum(
             fn ($line) => $line['price'] * ($isLab ? 1 : ($line['quantity'] ?? 1)));
 
-        $offer = DB::transaction(function () use ($request, $total, $clientRequest, $visitPrice, $laboratoryId, $pharmacyId) {
+        $offer = DB::transaction(function () use ($request, $validated, $isLab, $total, $clientRequest, $visitPrice, $laboratoryId, $pharmacyId) {
             $offer = Offer::create([
                 'client_request_id' => $clientRequest->id,
                 'request_type' => $clientRequest->type,
@@ -203,6 +209,8 @@ class OfferController extends Controller
                 'status' => 'pending',
                 'laboratory_id' => $laboratoryId,
                 'pharmacy_id' => $pharmacyId,
+                'note' => $validated['note'] ?? null,
+                'delivery_minutes' => $isLab ? null : ($validated['delivery_minutes'] ?? null),
             ]);
 
             foreach ($request->offer_lines as $line) {

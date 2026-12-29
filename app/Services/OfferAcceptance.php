@@ -45,6 +45,9 @@ class OfferAcceptance
             if ($offer->status !== 'pending') {
                 throw new OfferAcceptanceException('not_pending', 422);
             }
+            if ($offer->pharmacy_id && ! $offer->pharmacy?->is_active) {
+                throw new OfferAcceptanceException('provider_inactive', 422);
+            }
             if (Offer::where('client_request_id', $request->id)->where('status', 'accepted')->exists()) {
                 throw new OfferAcceptanceException('already_accepted', 422);
             }

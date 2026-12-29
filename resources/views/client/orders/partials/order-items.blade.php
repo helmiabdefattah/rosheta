@@ -47,11 +47,15 @@
         @endif
     </div>
 @endif
+@if($order->delivery_problem && $order->status === 'delivering')
+    <div class="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{{ $isAr ? 'تعذّر التسليم' : 'Could not be handed over' }}: <bdi>{{ $order->delivery_problem }}</bdi>. {{ $isAr ? 'اتصل بالمندوب أو الصيدلية.' : 'Call the delivery person or the pharmacy.' }}</div>
+@endif
 @if($order->status === 'cancelled')
     <div class="mt-2 rounded-lg bg-red-50 p-2 text-xs text-red-800">
         {{ $order->cancelled_by === 'pharmacy' ? ($isAr ? 'ألغته الصيدلية.' : 'Cancelled by the pharmacy.') : ($isAr ? 'ألغيته أنت.' : 'You cancelled it.') }}
         @if($order->cancel_reason) <bdi>{{ $order->cancel_reason }}</bdi> @endif
-        @if($order->cancelled_by === 'pharmacy')
+        @if($order->payed) <strong class="block">{{ $isAr ? 'دفعت ثمن هذا الطلب. اتصل بالصيدلية لاسترداد المبلغ.' : 'You paid for this order. Call the pharmacy to get your money back.' }}</strong> @endif
+        @if($order->cancelled_by === 'pharmacy' && $order->request?->status === 'pending')
             <a href="{{ route('client.requests.pharmacy-lab.show', $order->client_request_id) }}" class="block font-semibold underline mt-1">{{ $isAr ? 'طلبك مفتوح لعروض الصيدليات الأخرى' : 'Your request is open to other pharmacies' }}</a>
         @endif
     </div>

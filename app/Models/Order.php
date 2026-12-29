@@ -23,6 +23,10 @@ class Order extends Model
         'delivery_assigned_at',
         'cash_collected_at',
         'cash_settled_at',
+        'ready_at',
+        'delivery_problem',
+        'delivery_reminded_at',
+        'cash_reminded_at',
         'payment_method',
         'payed',
         'total_price',
@@ -33,6 +37,7 @@ class Order extends Model
         'delivery_assigned_at' => 'datetime',
         'cash_collected_at' => 'datetime',
         'cash_settled_at' => 'datetime',
+        'ready_at' => 'datetime',
         'total_price' => 'decimal:2',
     ];
 
@@ -95,6 +100,13 @@ class Order extends Model
             ->whereHas('request', fn ($q) => $q->whereNotNull('client_address_id'));
     }
 
+    /** Orders of pharmacies in this delivery person's city; those with no area set are everyone's. */
+    public function scopeInCourierCity($query, User $courier)
+    {
+        return $query->when($courier->city_id, fn ($q, $cityId) => $q->whereHas('pharmacy', fn ($p) => $p
+            ->whereNull('area_id')->orWhereHas('area', fn ($a) => $a->where('city_id', $cityId))));
+    }
+
     /** What a delivery person still has to finish: orders to deliver or cash to hand over. */
     public function scopeOpenForCourier($query, User $courier)
     {
@@ -103,10 +115,13 @@ class Order extends Model
             ->orWhere(fn ($cash) => $cash->whereNotNull('cash_collected_at')->whereNull('cash_settled_at')));
     }
 
-    /** Lab orders follow the offer's vendor_status and are not cancelled here. */
+    /**
+     * Lab orders follow the offer's vendor_status and are not cancelled here. Only
+     * the pharmacy can cancel a paid order: it has the money to give back.
+     */
     public function cancellableBy(string $by): bool
     {
-        return $this->pharmacy_id !== null && ! $this->payed
+        return $this->pharmacy_id !== null && ($by === 'pharmacy' || ! $this->payed)
             && in_array($this->status, $by === 'pharmacy' ? ['preparing', 'delivering'] : ['preparing'], true);
     }
 
@@ -114,6 +129,12 @@ class Order extends Model
     public function cashIsOutstanding(): bool
     {
         return $this->cash_collected_at !== null && $this->cash_settled_at === null;
+    }
+
+    /** A mis-tap, or a refund: possible unless a delivery person took the cash. */
+    public function canBeUnpaid(): bool
+    {
+        return $this->pharmacy_id !== null && $this->payed && $this->cash_collected_at === null;
     }
 
     /** @return array<string, string> status => label in the current language */

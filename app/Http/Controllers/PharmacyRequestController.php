@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ClientRequest;
 use App\Models\Pharmacy;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -26,8 +27,11 @@ class PharmacyRequestController extends Controller
 		if ($request->filled('search')) {
 			$term = $request->string('search');
 			$q->where(function ($qb) use ($term) {
-				$qb->where('id', 'like', "%{$term}%")
-					->orWhereHas('client', function ($qq) use ($term) {
+				$qb->where('id', 'like', "%{$term}%");
+				if (Setting::getBool(ClientRequest::HIDE_PATIENT_SETTING)) {
+					return; // searching by phone would give it away
+				}
+				$qb->orWhereHas('client', function ($qq) use ($term) {
 						$qq->where('name', 'like', "%{$term}%")
 						   ->orWhere('phone_number', 'like', "%{$term}%");
 					});
@@ -35,6 +39,7 @@ class PharmacyRequestController extends Controller
 		}
 
 		$requests = $q->paginate(15)->withQueryString();
+		$requests->each(fn ($r) => $r->maskForPharmacy());
 		return view('pharmacies.requests.index', compact('requests', 'pharmacy'));
 	}
 }

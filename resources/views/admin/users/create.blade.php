@@ -40,6 +40,16 @@
                     </label>
                 </div>
 
+                    <div>
+                        <label for="city_id" class="block text-sm font-medium text-slate-700 mb-2">{{ app()->getLocale() === 'ar' ? 'مدينة عمل المندوب' : 'City the delivery person works in' }}</label>
+                        <select name="city_id" id="city_id" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="">{{ app()->getLocale() === 'ar' ? 'كل المدن' : 'All cities' }}</option>
+                            @foreach($cities as $id => $name)
+                                <option value="{{ $id }}" @selected((string) old('city_id', '') === (string) $id)>{{ $name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
                 <!-- Password -->
                 <div>
                     <x-admin.ui.label for="password" required>{{ app()->getLocale() === 'ar' ? 'كلمة المرور' : 'Password' }}</x-admin.ui.label>

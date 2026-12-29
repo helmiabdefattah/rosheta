@@ -86,6 +86,15 @@
                                                 <span class="text-xs text-gray-500">({{ $isAr ? 'يظهر الاسم ورقم الهاتف بعد قبول العرض' : 'name and phone appear after you accept' }})</span>
                                             @endif
                                         </p>
+                                        @if($offer->pharmacy?->reviews_count)
+                                            <p class="mt-1 text-xs text-gray-600"><span class="text-amber-500">★</span> {{ number_format((float) $offer->pharmacy->reviews_avg_rating, 1) }} ({{ $offer->pharmacy->reviews_count }} {{ $isAr ? 'تقييم' : 'reviews' }})</p>
+                                        @endif
+                                        @if($offer->delivery_minutes)
+                                            <p class="mt-1 text-xs text-gray-600"><i class="bi bi-clock"></i> {{ $isAr ? 'التوصيل المتوقع' : 'Expected delivery' }}: {{ \App\Models\Offer::deliveryTimes()[$offer->delivery_minutes] ?? $offer->delivery_minutes }}</p>
+                                        @endif
+                                        @if($offer->note)
+                                            <p class="mt-2 rounded-lg bg-blue-50 p-2 text-sm text-blue-900"><i class="bi bi-chat-left-text"></i> <bdi>{{ $offer->note }}</bdi></p>
+                                        @endif
                                         @if($request->insuranceCompany)
                                             <p class="mt-1">
                                                 <span class="font-medium">

@@ -102,6 +102,22 @@ class ClientRequest extends Model
                 ->whereIn('status', ['pending', 'accepted', 'cancelled']));
     }
 
+    public const HIDE_PATIENT_SETTING = 'offers.hide_patient';
+
+    /**
+     * With the admin setting on, pharmacies see the patient's area but not their
+     * phone or street until one of them wins the request. For display only.
+     */
+    public function maskForPharmacy(): static
+    {
+        if ($this->status === 'pending' && Setting::getBool(self::HIDE_PATIENT_SETTING)) {
+            $this->client?->setAttribute('phone_number', null);
+            $this->address?->setAttribute('address', null)->setAttribute('location', null);
+        }
+
+        return $this;
+    }
+
     /**
      * Requests hold health data: only admins, and providers the request was open
      * or sent to, or who already offered on it.

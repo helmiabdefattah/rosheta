@@ -25,6 +25,8 @@ class Offer extends Model
         'visit_price',
         'request_type', // 'medicine' أو 'test'
         'insurance_supported',
+        'note', // from the pharmacy to the patient
+        'delivery_minutes',
     ];
 
     protected $casts = [
@@ -32,6 +34,14 @@ class Offer extends Model
         'visit_price' => 'decimal:2',
         'insurance_supported' => 'boolean',
     ];
+
+    /** @return array<int, string> minutes => label, for the offer form */
+    public static function deliveryTimes(): array
+    {
+        return app()->getLocale() === 'ar'
+            ? [30 => 'خلال نصف ساعة', 60 => 'خلال ساعة', 120 => 'خلال ساعتين', 240 => 'خلال ٤ ساعات', 1440 => 'خلال يوم']
+            : [30 => 'Within 30 minutes', 60 => 'Within an hour', 120 => 'Within 2 hours', 240 => 'Within 4 hours', 1440 => 'Within a day'];
+    }
 
     // Relationship with client request
     public function request()
@@ -125,7 +135,10 @@ class Offer extends Model
         if ($this->pharmacy_id && ! in_array($this->status, ['accepted', 'cancelled'], true)
             && Setting::getBool(self::HIDE_PHARMACY_SETTING)) {
             $this->pharmacy_id = null;
-            $this->setRelation('pharmacy', new Pharmacy(['name' => app()->getLocale() === 'ar' ? 'صيدلية' : 'Pharmacy']));
+            // The rating stays: it helps choosing and names nobody.
+            $rating = array_intersect_key($this->pharmacy?->getAttributes() ?? [], ['reviews_avg_rating' => 1, 'reviews_count' => 1]);
+            $this->setRelation('pharmacy', (new Pharmacy)->forceFill(['name' => app()->getLocale() === 'ar' ? 'صيدلية' : 'Pharmacy'] + $rating));
+            $this->note = $this->note ? preg_replace('/\+?[\d٠-٩][\d٠-٩\s\-]{6,}/u', '***', $this->note) : null;
         }
 
         return $this;

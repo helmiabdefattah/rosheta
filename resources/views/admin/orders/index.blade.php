@@ -36,7 +36,8 @@
                 <button type="submit" class="flex-1 sm:flex-none px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:opacity-90">
                     {{ $l ? 'بحث' : 'Search' }}
                 </button>
-                @if(request()->filled('search'))
+                <a href="{{ route('admin.orders.index', ['cash' => 1]) }}" class="px-4 py-2 rounded-lg text-sm text-center {{ request('cash') ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-800' }}">{{ $l ? 'مبالغ مع المندوبين' : 'Cash with delivery' }}</a>
+                @if(request()->filled('search') || request('cash'))
                     <a href="{{ route('admin.orders.index') }}" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm text-center">{{ $l ? 'مسح' : 'Clear' }}</a>
                 @endif
             </div>
@@ -77,7 +78,7 @@
                         </div>
                         <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
                             <dt class="text-slate-500 shrink-0">{{ $l ? 'الصيدلية / المعمل' : 'Pharmacy / Lab' }}</dt>
-                            <dd class="text-slate-800 text-end text-xs leading-relaxed max-w-[60%]">{{ $provider }}</dd>
+                            <dd class="text-slate-800 text-end text-xs leading-relaxed max-w-[60%]">{{ $provider }}@if($order->deliveryUser)<div class="text-xs text-slate-500">🛵 <bdi>{{ $order->deliveryUser->name }}</bdi>@if($order->cashIsOutstanding()) <span class="text-amber-700 font-semibold">· {{ $l ? 'المبلغ معه' : 'holds the cash' }}</span>@endif</div>@endif</dd>
                         </div>
                         <div class="flex justify-between gap-3 pt-1">
                             <dt class="text-slate-500 shrink-0">{{ $l ? 'المبلغ' : 'Total' }}</dt>
@@ -121,7 +122,7 @@
                             <td class="px-4 py-3 text-sm text-slate-800 font-medium">#{{ $order->id }}</td>
                             <td class="px-4 py-3 text-sm text-slate-700">{{ $order->request->id ?? '—' }}</td>
                             <td class="px-4 py-3 text-sm text-slate-700">{{ $order->request->client->name ?? '—' }}</td>
-                            <td class="px-4 py-3 text-sm text-slate-700 max-w-xs truncate" title="{{ $provider }}">{{ $provider }}</td>
+                            <td class="px-4 py-3 text-sm text-slate-700 max-w-xs truncate" title="{{ $provider }}">{{ $provider }}@if($order->deliveryUser)<div class="text-xs text-slate-500">🛵 <bdi>{{ $order->deliveryUser->name }}</bdi>@if($order->cashIsOutstanding()) <span class="text-amber-700 font-semibold">· {{ $l ? 'المبلغ معه' : 'holds the cash' }}</span>@endif</div>@endif</td>
                             <td class="px-4 py-3 text-sm">
                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full {{ $statusColor }}">
                                     <span class="w-1.5 h-1.5 rounded-full {{ $statusDot }}"></span>{{ $order->status_label }}

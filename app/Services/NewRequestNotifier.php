@@ -29,10 +29,14 @@ class NewRequestNotifier
 
             if ($request->model_type === Pharmacy::class && $request->model_id) {
                 $staff = $staff->where('pharmacy_id', $request->model_id);
-            } elseif ($cityId = $request->address?->city_id ?? $request->address?->area?->city_id) {
-                if ($staff->contains(fn ($u) => (int) $u->pharmacy->area?->city_id === (int) $cityId)) {
-                    $staff = $staff->filter(fn ($u) => ! $u->pharmacy->area
-                        || (int) $u->pharmacy->area->city_id === (int) $cityId);
+            } else {
+                // A paused pharmacy hears only about requests sent to it by name.
+                $staff = $staff->whereNull('pharmacy.paused_at');
+                if ($cityId = $request->address?->city_id ?? $request->address?->area?->city_id) {
+                    if ($staff->contains(fn ($u) => (int) $u->pharmacy->area?->city_id === (int) $cityId)) {
+                        $staff = $staff->filter(fn ($u) => ! $u->pharmacy->area
+                            || (int) $u->pharmacy->area->city_id === (int) $cityId);
+                    }
                 }
             }
 

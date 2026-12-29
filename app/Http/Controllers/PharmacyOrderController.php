@@ -83,6 +83,40 @@ class PharmacyOrderController extends Controller
 			'تم إلغاء الطلب وإبلاغ المريض.', 'Order cancelled and the patient was told.');
 	}
 
+	public function markUnpaid(Order $order, OrderWorkflow $workflow)
+	{
+		$this->authorizeOrder($order);
+
+		return $this->back($workflow->markUnpaid($order),
+			'تم تحديث حالة الدفع.', 'Payment status updated.');
+	}
+
+	public function ready(Order $order, OrderWorkflow $workflow)
+	{
+		$this->authorizeOrder($order);
+
+		return $this->back($workflow->markReady($order),
+			'الطلب جاهز للاستلام.', 'The order is ready to collect.');
+	}
+
+	/** A failed delivery came back: offer it to delivery people again. */
+	public function takeBack(Order $order, OrderWorkflow $workflow)
+	{
+		$this->authorizeOrder($order);
+
+		return $this->back($workflow->takeBack($order),
+			'عاد الطلب إليك وهو متاح للتوصيل مرة أخرى.', 'The order is back with you and open for delivery again.');
+	}
+
+	/** A page to print and put in the bag. */
+	public function invoice(Order $order)
+	{
+		$this->authorizeOrder($order);
+		$order->load(['pharmacy.area.city', 'request.client', 'request.address.area', 'request.address.city', 'offer', 'lines.medicine']);
+
+		return view('pharmacies.orders.invoice', compact('order'));
+	}
+
 	/** The delivery person brought back the patient's cash. */
 	public function settleCash(Order $order, OrderWorkflow $workflow)
 	{

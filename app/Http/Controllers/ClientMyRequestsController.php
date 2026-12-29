@@ -190,7 +190,8 @@ class ClientMyRequestsController extends Controller
 
         $validated = $request->validate([
             'note' => 'nullable|string|max:2000',
-            'client_address_id' => 'nullable|exists:client_addresses,id',
+            // A pharmacy cannot deliver without an address.
+            'client_address_id' => ($clientRequest->type === 'medicine' ? 'required' : 'nullable').'|exists:client_addresses,id',
             'insurance_company_id' => 'nullable|exists:insurance_companies,id',
             'insurance_company_name' => 'nullable|string|max:255',
             'pregnant' => 'nullable|boolean',
@@ -275,9 +276,9 @@ class ClientMyRequestsController extends Controller
         abort_unless($clientRequest->type === 'medicine' && $clientRequest->status !== 'pending', 403);
 
         $copy = DB::transaction(function () use ($clientRequest) {
-            $copy = $clientRequest->replicate()->fill(['status' => 'pending']);
-            if ($copy->client_address_id && ! $clientRequest->address) {
-                $copy->client_address_id = null;
+            $copy = $clientRequest->replicate(['offers_reminded_at'])->fill(['status' => 'pending']);
+            if (! $clientRequest->address) {
+                $copy->client_address_id = ClientAddress::where('client_id', $copy->client_id)->max('id');
             }
             // Only a pharmacy that still works can be asked again directly.
             if ($copy->model_id && ! Pharmacy::where('is_active', true)->whereKey($copy->model_id)->exists()) {

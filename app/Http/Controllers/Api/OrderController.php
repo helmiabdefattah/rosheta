@@ -101,6 +101,8 @@ class OrderController extends Controller
             ],
             'delivery_fee' => $order->offer->visit_price ?? 0,
             'can_cancel' => $order->cancellableBy('client'),
+            'ready' => $order->ready_at !== null,
+            'delivery_problem' => $order->delivery_problem,
             'cancelled_by' => $order->cancelled_by,
             'cancel_reason' => $order->cancel_reason,
             'delivery_person' => $order->deliveryUser ? [

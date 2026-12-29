@@ -4,7 +4,7 @@
 
 @section('title', $ar ? 'إعدادات العروض' : 'Offer Settings')
 @section('page-title', $ar ? 'إعدادات العروض' : 'Offer Settings')
-@section('page-description', $ar ? 'ما يراه المريض عن الصيدلية في العروض' : 'What patients see about the pharmacy in offers')
+@section('page-description', $ar ? 'ما يراه كل طرف عن الآخر قبل قبول العرض' : 'What each side sees of the other before an offer is accepted')
 
 @section('content')
 @if(session('success'))
@@ -27,6 +27,19 @@
                     {{ $ar
                         ? 'يقارن المريض بين الأسعار دون أن يعرف الصيدلية، ويظهر له الاسم ورقم الهاتف بعد قبول العرض. يشمل ذلك الموقع والتطبيق والإشعارات.'
                         : 'Patients compare prices without knowing the pharmacy. Its name and phone appear once they accept the offer. Applies to the website, the app and notifications.' }}
+                </span>
+            </span>
+        </label>
+
+        <label class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" name="hide_patient" value="1" @checked($hidePatient)
+                   class="mt-1 h-5 w-5 text-primary focus:ring-primary border-gray-300 rounded">
+            <span>
+                <span class="block text-sm font-bold text-slate-900">{{ $ar ? 'إخفاء هاتف المريض وعنوانه التفصيلي عن الصيدليات' : 'Hide the patient\'s phone and street from pharmacies' }}</span>
+                <span class="block text-xs text-slate-500 mt-1 leading-relaxed">
+                    {{ $ar
+                        ? 'ترى الصيدلية المنطقة فقط قبل قبول عرضها، ثم يظهر الهاتف والعنوان للصيدلية الفائزة.'
+                        : 'Before an offer is accepted, pharmacies see only the area. The winning pharmacy then sees the phone and address.' }}
                 </span>
             </span>
         </label>

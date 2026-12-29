@@ -48,9 +48,19 @@ class PharmacyDashboardController extends Controller
 			])
 			->orderBy('created_at', 'desc')
 			->limit(5)
-			->get();
+			->get()
+			->each(fn ($r) => $r->maskForPharmacy());
 
 		return view('pharmacies.dashboard', compact('pharmacy', 'stats', 'recentRequests'));
+	}
+
+	/** Closed for the night or too busy: stop new-request notifications until switched back on. */
+	public function togglePause()
+	{
+		$pharmacy = Pharmacy::findOrFail(Auth::user()->pharmacy_id ?? 0);
+		$pharmacy->update(['paused_at' => $pharmacy->paused_at ? null : now()]);
+
+		return redirect()->route('pharmacies.dashboard');
 	}
 }
 

@@ -13,7 +13,10 @@ class Pharmacy extends Model
     protected static function booted(): void
     {
         static::saved(function (Pharmacy $pharmacy) {
-            $pharmacy->syncLinkedUsersActiveState();
+            // Not on every save: that would switch staff the admin turned off back on.
+            if ($pharmacy->wasRecentlyCreated || $pharmacy->wasChanged(['is_active', 'user_id'])) {
+                $pharmacy->syncLinkedUsersActiveState();
+            }
         });
         // Its staff must not stay signed in as accounts with no pharmacy.
         static::deleting(fn (Pharmacy $pharmacy) => User::where('pharmacy_id', $pharmacy->id)->update(['is_active' => false]));
@@ -54,6 +57,7 @@ class Pharmacy extends Model
         'opening_time',
         'closing_time',
         'is_active',
+        'paused_at', // the pharmacy asked for no new-request notifications
         'notes',
     ];
 
@@ -61,6 +65,7 @@ class Pharmacy extends Model
         'lat' => 'decimal:8',
         'lng' => 'decimal:8',
         'is_active' => 'boolean',
+        'paused_at' => 'datetime',
     ];
 
     /**

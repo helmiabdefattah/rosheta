@@ -40,9 +40,9 @@ class OfferController extends Controller
         }
         // 2️⃣ Load offers with relations
         $offers = Offer::where('client_request_id', $requestId)
-            ->select('id', 'client_request_id', 'pharmacy_id', 'status', 'total_price', 'visit_price', 'insurance_supported', 'laboratory_id')
+            ->select('id', 'client_request_id', 'pharmacy_id', 'status', 'total_price', 'visit_price', 'insurance_supported', 'laboratory_id', 'note', 'delivery_minutes')
             ->with([
-                'pharmacy:id,name',
+                'pharmacy' => fn ($p) => $p->select('id', 'name')->withAvg('reviews', 'rating')->withCount('reviews'),
                 'lines:id,offer_id,medicine_id,quantity,unit,price',
                 'lines.medicine:id,name,arabic',
                 'laboratory:id,name,phone',

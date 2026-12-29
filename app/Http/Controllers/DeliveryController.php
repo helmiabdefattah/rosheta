@@ -20,7 +20,7 @@ class DeliveryController extends Controller
         $courier = $this->courier();
         $mine = fn () => Order::where('delivery_user_id', $courier->id);
         $tabs = [
-            'available' => Order::awaitingDelivery()->oldest(),
+            'available' => Order::awaitingDelivery()->inCourierCity($courier)->oldest(),
             'mine' => $mine()->whereIn('status', ['preparing', 'delivering'])->oldest('delivery_assigned_at'),
             'cash' => $mine()->whereNotNull('cash_collected_at')->whereNull('cash_settled_at')->oldest('cash_collected_at'),
             'history' => $mine()->whereIn('status', ['delivered', 'cancelled'])->latest('updated_at'),
@@ -72,6 +72,16 @@ class DeliveryController extends Controller
             $order->cashIsOutstanding() => $this->done('cash', 'تم التوصيل. سلّم المبلغ إلى الصيدلية.', 'Delivered. Now hand the cash to the pharmacy.'),
             default => $this->done('mine', 'تم التوصيل.', 'Delivered.'),
         };
+    }
+
+    public function problem(Request $request, Order $order, OrderWorkflow $workflow)
+    {
+        $this->authorizeOrder($order);
+        $problem = $request->validate(['problem' => 'required|string|max:500'])['problem'];
+
+        return $workflow->reportProblem($order, $this->courier(), $problem)
+            ? $this->done('mine', 'أبلغنا الصيدلية والمريض. حاول مرة أخرى أو أعد الأدوية إلى الصيدلية.', 'The pharmacy and the patient were told. Try again, or take the medicines back to the pharmacy.')
+            : $this->failed('mine', 'تغيّرت حالة الطلب. راجع القائمة.', 'The order has changed. Check the list.');
     }
 
     private function courier(): User

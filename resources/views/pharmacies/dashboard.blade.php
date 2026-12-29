@@ -17,6 +17,22 @@
 @endphp
 
 @section('content')
+    <form method="POST" action="{{ route('pharmacies.pause') }}" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 {{ $pharmacy->paused_at ? 'bg-amber-50 border border-amber-200' : 'bg-white shadow-sm' }}">
+        @csrf
+        @method('PUT')
+        <p class="text-sm {{ $pharmacy->paused_at ? 'text-amber-900' : 'text-slate-600' }}">
+            @if($pharmacy->paused_at)
+                <strong>{{ app()->getLocale() === 'ar' ? 'إشعارات الطلبات الجديدة متوقفة.' : 'New-request notifications are paused.' }}</strong>
+                {{ app()->getLocale() === 'ar' ? 'تصلك فقط الطلبات المرسلة لصيدليتك بالاسم.' : 'You only hear about requests sent to your pharmacy by name.' }}
+            @else
+                {{ app()->getLocale() === 'ar' ? 'تستقبل إشعارات الطلبات الجديدة الآن.' : 'You are receiving new-request notifications.' }}
+            @endif
+        </p>
+        <button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium {{ $pharmacy->paused_at ? 'bg-green-600 text-white hover:bg-green-700' : 'border border-slate-300 text-slate-700 hover:bg-slate-50' }}">
+            {{ $pharmacy->paused_at ? (app()->getLocale() === 'ar' ? 'استئناف' : 'Resume') : (app()->getLocale() === 'ar' ? 'إيقاف مؤقت' : 'Pause') }}
+        </button>
+    </form>
+
     <!-- Statistics Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 mb-6">
         @foreach($statCards as $card)

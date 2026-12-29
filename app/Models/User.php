@@ -42,6 +42,7 @@ class User extends Authenticatable implements FilamentUser, HasMedia
         'notification_sound',
         'is_active',
         'nav_style',
+        'city_id',
     ];
 
     /**

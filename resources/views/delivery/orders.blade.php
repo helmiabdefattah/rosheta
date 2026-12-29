@@ -59,7 +59,11 @@
 
 			<div class="rounded-lg bg-slate-50 p-3 text-sm">
 				<p class="text-xs font-bold text-slate-500 mb-1">{{ $tab === 'cash' ? ($ar ? 'سلّم المبلغ إلى' : 'Hand the cash to') : ($ar ? '١. الاستلام من' : '1. Collect from') }}</p>
-				<p class="font-bold"><bdi>{{ $pharmacy->name ?? '—' }}</bdi></p>
+				<p class="font-bold"><bdi>{{ $pharmacy->name ?? '—' }}</bdi>
+					@if($order->status === 'preparing')
+						<span class="ms-1 px-2 py-0.5 rounded-full text-xs {{ $order->ready_at ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600' }}">{{ $order->ready_at ? ($ar ? 'جاهز' : 'Ready') : ($ar ? 'قيد التحضير' : 'Being prepared') }}</span>
+					@endif
+				</p>
 				<p class="text-slate-600"><bdi>{{ collect([$pharmacy?->address, $pharmacyArea])->filter()->implode('، ') }}</bdi></p>
 				@if($tab !== 'history')
 					<div class="flex gap-2 mt-2">
@@ -109,7 +113,19 @@
 						<button type="submit" class="w-full py-3 text-sm font-bold text-slate-500">{{ $ar ? 'لا أستطيع توصيله' : 'I cannot deliver this' }}</button>
 					</form>
 				@else
-					<p class="text-xs text-slate-500 text-center mt-2">{{ $ar ? 'تعذّر التسليم؟ اتصل بالصيدلية لتلغي الطلب، وأعد الأدوية إليها.' : 'Could not deliver? Call the pharmacy to cancel the order, and take the medicines back.' }}</p>
+					@if($order->delivery_problem)
+						<p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{{ $ar ? 'أبلغت عن' : 'You reported' }}: <bdi>{{ $order->delivery_problem }}</bdi>. {{ $ar ? 'حاول مرة أخرى أو أعد الأدوية إلى الصيدلية.' : 'Try again, or take the medicines back to the pharmacy.' }}</p>
+					@endif
+					<details class="mt-1 text-sm">
+						<summary class="cursor-pointer py-3 text-center font-bold text-slate-500">{{ $ar ? 'تعذّر التسليم' : 'Could not deliver' }}</summary>
+						<form method="POST" action="{{ route('delivery.orders.problem', $order) }}" class="grid gap-2">
+							@csrf
+							@method('PUT')
+							@foreach($ar ? ['المريض لا يرد', 'المريض غير موجود', 'العنوان غير صحيح', 'المريض رفض الطلب'] : ['The patient does not answer', 'The patient is not there', 'Wrong address', 'The patient refused the order'] as $problem)
+								<button type="submit" name="problem" value="{{ $problem }}" class="py-3 rounded-lg border border-slate-300 font-bold text-slate-700">{{ $problem }}</button>
+							@endforeach
+						</form>
+					</details>
 				@endif
 			@elseif($tab === 'available')
 				<p class="text-sm mt-3"><span class="text-slate-500">{{ $ar ? 'التوصيل إلى:' : 'Deliver to:' }}</span> <strong><bdi>{{ $area ?: '—' }}</bdi></strong></p>

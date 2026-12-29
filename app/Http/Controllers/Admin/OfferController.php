@@ -43,6 +43,12 @@ class OfferController extends Controller
 
     public function destroy(Offer $offer)
     {
+        if (\App\Models\Order::where('offer_id', $offer->id)->exists()) {
+            return redirect()->route('admin.offers.index')->with('error', app()->getLocale() === 'ar'
+                ? 'لا يمكن حذف عرض نتج عنه طلب.'
+                : 'This offer became an order, so it cannot be deleted.');
+        }
+
         $offer->delete();
 
         return redirect()->route('admin.offers.index')

@@ -700,6 +700,22 @@
                                 <div class="text-danger small">{{ $message }}</div>
                                 @enderror
                             </div>
+                            <div class="col-md-6">
+                                <label for="delivery_minutes" class="form-label">{{ app()->getLocale() === 'ar' ? 'وقت التوصيل المتوقع' : 'Expected delivery time' }}</label>
+                                <select name="delivery_minutes" id="delivery_minutes" class="form-select">
+                                    <option value="">{{ app()->getLocale() === 'ar' ? 'غير محدد' : 'Not specified' }}</option>
+                                    @foreach(\App\Models\Offer::deliveryTimes() as $minutes => $label)
+                                        <option value="{{ $minutes }}" @selected((string) old('delivery_minutes') === (string) $minutes)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label for="offer_note" class="form-label">{{ app()->getLocale() === 'ar' ? 'رسالة للمريض (اختياري)' : 'Message to the patient (optional)' }}</label>
+                                <textarea name="note" id="offer_note" class="form-control" rows="2" maxlength="500" placeholder="{{ app()->getLocale() === 'ar' ? 'مثال: صنف غير متوفر، والبديل بنفس المادة الفعالة' : 'Example: one item is out of stock; the alternative has the same active ingredient' }}">{{ old('note') }}</textarea>
+                                @error('note')
+                                <div class="text-danger small">{{ $message }}</div>
+                                @enderror
+                            </div>
                             @endif
                     </div>
                 </div>

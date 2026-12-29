@@ -43,3 +43,10 @@ Schedule::command('expenses:generate-recurring')
 Schedule::command('requests:expire')
     ->dailyAt('03:00')
     ->withoutOverlapping();
+
+// Orders nobody took, cash not handed over, offers the patient has not opened.
+Schedule::command('orders:remind')
+    ->everyFifteenMinutes()
+    ->timezone('Africa/Cairo')
+    ->between('08:00', '22:00')
+    ->withoutOverlapping();

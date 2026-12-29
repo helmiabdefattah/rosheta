@@ -462,6 +462,10 @@
                     </div>
                 @endif
 
+                @if(session('error'))
+                    <div class="mb-6 bg-red-50 border-s-4 border-red-500 p-4 rounded-lg text-sm text-red-800" role="alert">{{ session('error') }}</div>
+                @endif
+
                 @if($errors->any())
                     <div class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
                         <div class="flex">

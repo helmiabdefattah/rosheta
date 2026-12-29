@@ -19,6 +19,11 @@ class OrderCancelledNotification extends BaseNotification
         return $this->order->cancelled_by === 'pharmacy';
     }
 
+    private function reopened(): bool
+    {
+        return $this->order->request?->status === 'pending';
+    }
+
     private function reason(): string
     {
         return $this->order->cancel_reason ? ' ('.$this->order->cancel_reason.')' : '';
@@ -37,14 +42,18 @@ class OrderCancelledNotification extends BaseNotification
     protected function getMessageAr(): string
     {
         return $this->byPharmacy()
-            ? "ألغت الصيدلية طلبك #{$this->order->id}{$this->reason()}. أعدنا فتح طلبك لتصلك عروض من صيدليات أخرى."
+            ? "ألغت الصيدلية طلبك #{$this->order->id}{$this->reason()}."
+                .($this->order->payed ? ' ستعيد لك الصيدلية ما دفعته.' : '')
+                .($this->reopened() ? ' أعدنا فتح طلبك لتصلك عروض من صيدليات أخرى.' : '')
             : "ألغى المريض الطلب #{$this->order->id}{$this->reason()}.";
     }
 
     protected function getMessageEn(): string
     {
         return $this->byPharmacy()
-            ? "The pharmacy cancelled your order #{$this->order->id}{$this->reason()}. Your request is open again for other pharmacies."
+            ? "The pharmacy cancelled your order #{$this->order->id}{$this->reason()}."
+                .($this->order->payed ? ' It will return what you paid.' : '')
+                .($this->reopened() ? ' Your request is open again for other pharmacies.' : '')
             : "The patient cancelled order #{$this->order->id}{$this->reason()}.";
     }
 

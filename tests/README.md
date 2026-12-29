@@ -46,6 +46,9 @@ php artisan test tests/Feature/Pharmacy   # one folder
   and the cash stays owed until the pharmacy confirms it.
 - `Feature/Pharmacy/OrderChangesTest` — cancel by either side, withdrawn offers,
   edited / deleted / expired / repeated requests, and the hidden pharmacy setting.
+- `Feature/Pharmacy/FollowUpTest` — around the straight path: failed deliveries,
+  refunds, reminders, delivery cities, deleted addresses and accounts, and the
+  pharmacy's tools (staff, reports, invoice, pause, offer message).
 - `Feature/Pharmacy/AccessTest` — who reaches the admin panel, prescriptions,
   competitors' offers and other people's accounts.
 - `Feature/Auth/PhoneLoginTest` — sign in / sign up with a phone number and a

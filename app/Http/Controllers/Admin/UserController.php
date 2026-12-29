@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\City;
+use App\Models\Order;
 use App\Models\User;
+use App\Services\OrderWorkflow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -35,7 +38,7 @@ class UserController extends Controller
 
     public function create()
     {
-        return view('admin.users.create');
+        return view('admin.users.create', ['cities' => City::orderBy('name')->pluck('name', 'id')]);
     }
 
     public function store(Request $request)
@@ -47,6 +50,7 @@ class UserController extends Controller
             // Pharmacies call the delivery person on this number.
             'phone_number' => 'nullable|required_if_accepted:is_delivery|string|max:20|unique:users,phone_number',
             'is_delivery' => 'nullable|boolean',
+            'city_id' => 'nullable|exists:cities,id',
             'pharmacy_id' => 'nullable|exists:pharmacies,id',
             'laboratory_id' => 'nullable|exists:laboratories,id',
         ]);
@@ -69,7 +73,7 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        return view('admin.users.edit', compact('user'));
+        return view('admin.users.edit', ['user' => $user, 'cities' => City::orderBy('name')->pluck('name', 'id')]);
     }
 
     public function update(Request $request, User $user)
@@ -79,6 +83,7 @@ class UserController extends Controller
             'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
             'password' => 'nullable|string|min:8|confirmed',
             'phone_number' => [$user->is_delivery ? 'required' : 'nullable', 'string', 'max:20', 'unique:users,phone_number,' . $user->id],
+            'city_id' => 'nullable|exists:cities,id',
             'pharmacy_id' => 'nullable|exists:pharmacies,id',
             'laboratory_id' => 'nullable|exists:laboratories,id',
         ]);
@@ -98,6 +103,12 @@ class UserController extends Controller
 
         $user->update($validated);
 
+        // Orders not collected yet go back to the others.
+        if ($user->is_delivery && $user->wasChanged('is_active') && ! $user->is_active) {
+            Order::where('delivery_user_id', $user->id)->where('status', 'preparing')->get()
+                ->each(fn ($order) => app(OrderWorkflow::class)->releaseDelivery($order));
+        }
+
         return redirect()->route('admin.users.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تم تحديث المستخدم بنجاح' : 'User updated successfully');
     }
@@ -105,7 +116,7 @@ class UserController extends Controller
     public function destroy(User $user)
     {
         // The orders would lose who holds them, or whose cash is still out.
-        if (\App\Models\Order::openForCourier($user)->exists()) {
+        if (Order::openForCourier($user)->exists()) {
             return redirect()->route('admin.users.index')->with('error', app()->getLocale() === 'ar'
                 ? 'لا يمكن حذف المندوب وعنده طلبات لم تُسلَّم أو مبالغ لم تُسدَّد للصيدلية.'
                 : 'This delivery person still has orders to deliver or cash to hand over.');

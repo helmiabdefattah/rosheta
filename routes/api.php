@@ -15,9 +15,9 @@ use App\Http\Controllers\WebviewBridgeController;
 // Public routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
-Route::post('/password/send-code', [AuthResetController::class, 'sendCode']);
-Route::post('/password/check-code', [AuthResetController::class, 'checkCode']);
-Route::post('/password/reset', [AuthResetController::class, 'resetPassword']);
+Route::post('/password/send-code', [AuthResetController::class, 'sendCode'])->middleware('throttle:10,1');
+Route::post('/password/check-code', [AuthResetController::class, 'checkCode'])->middleware('throttle:20,1');
+Route::post('/password/reset', [AuthResetController::class, 'resetPassword'])->middleware('throttle:20,1');
 
 // Patients: sign in / sign up with just a phone number and a one-time code.
 Route::post('/auth/phone/send-code', [\App\Http\Controllers\Api\PhoneAuthController::class, 'sendCode'])->middleware('throttle:10,1');

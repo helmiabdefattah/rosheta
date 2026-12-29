@@ -36,6 +36,11 @@ class OrderLine extends Model
         return $this->belongsTo(Order::class);
     }
 
+    public function medicalTest()
+    {
+        return $this->belongsTo(MedicalTest::class);
+    }
+
     public function medicine()
     {
         return $this->belongsTo(Medicine::class);

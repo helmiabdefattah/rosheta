@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\BonusPoint;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\User;
+use App\Notifications\DeliveryProblemNotification;
 use App\Notifications\DeliveryUpdateNotification;
 use App\Notifications\OrderCancelledNotification;
 use App\Notifications\OrderPaidNotification;
@@ -20,7 +22,9 @@ use Illuminate\Support\Facades\Notification;
  *
  * The patient can cancel while it is being prepared: the request is closed.
  * The pharmacy can cancel until it is delivered: the request opens again so
- * other pharmacies can offer. A paid order cannot be cancelled here.
+ * other pharmacies can offer — unless it was the patient who could not be
+ * reached or refused it (orders.delivery_problem). A paid order stays marked paid
+ * after cancelling until the pharmacy says it gave the money back.
  *
  * Delivery people (users.is_delivery) take orders themselves, collect them from
  * the pharmacy, deliver, take the cash and bring it back to the pharmacy. A
@@ -28,7 +32,17 @@ use Illuminate\Support\Facades\Notification;
  */
 class OrderWorkflow
 {
-    /** Tell every delivery person an order is waiting to be taken. */
+    /** Delivery people who can take this order: those working in its city, or everywhere. */
+    private function couriersFor(Order $order)
+    {
+        $cityId = $order->pharmacy?->area?->city_id;
+
+        return User::where('is_delivery', true)->where('is_active', true)
+            ->when($cityId, fn ($q) => $q->where(fn ($c) => $c->whereNull('city_id')->orWhere('city_id', $cityId)))
+            ->get();
+    }
+
+    /** Tell the delivery people an order is waiting to be taken. */
     public function offerToDelivery(Order $order): void
     {
         if (! Order::awaitingDelivery()->whereKey($order->id)->exists()) {
@@ -36,7 +50,7 @@ class OrderWorkflow
         }
 
         $this->safely($order, fn () => Notification::send(
-            User::where('is_delivery', true)->where('is_active', true)->get(),
+            $this->couriersFor($order),
             new DeliveryUpdateNotification($order, DeliveryUpdateNotification::AVAILABLE)
         ));
     }
@@ -45,7 +59,7 @@ class OrderWorkflow
     public function assignDelivery(Order $order, User $courier): bool
     {
         $taken = DB::transaction(function () use ($order, $courier) {
-            $free = Order::awaitingDelivery()->lockForUpdate()->find($order->id);
+            $free = Order::awaitingDelivery()->inCourierCity($courier)->lockForUpdate()->find($order->id);
 
             return $free && $free->update(['delivery_user_id' => $courier->id, 'delivery_assigned_at' => now()]);
         });
@@ -64,7 +78,7 @@ class OrderWorkflow
         $courier = $order->deliveryUser;
         $released = (bool) Order::whereKey($order->id)->where('status', 'preparing')
             ->whereNotNull('delivery_user_id')->where('delivery_user_id', $order->delivery_user_id)
-            ->update(['delivery_user_id' => null, 'delivery_assigned_at' => null]);
+            ->update(['delivery_user_id' => null, 'delivery_assigned_at' => null, 'delivery_reminded_at' => null]);
         $order->refresh();
 
         if ($released) {
@@ -75,6 +89,70 @@ class OrderWorkflow
         }
 
         return $released;
+    }
+
+    /** Packed and waiting: the delivery person need not come before this. */
+    public function markReady(Order $order): bool
+    {
+        $ready = (bool) Order::whereKey($order->id)->where('status', 'preparing')->whereNull('ready_at')
+            ->update(['ready_at' => now()]);
+        $order->refresh();
+
+        if ($ready) {
+            $this->safely($order, fn () => $order->deliveryUser?->notify(
+                new DeliveryUpdateNotification($order, DeliveryUpdateNotification::READY)));
+        }
+
+        return $ready;
+    }
+
+    /** The patient was away or refused it. The order stays with the delivery person, who may try again. */
+    public function reportProblem(Order $order, User $courier, string $problem): bool
+    {
+        $reported = (bool) Order::whereKey($order->id)->where('status', 'delivering')
+            ->where('delivery_user_id', $courier->id)->update(['delivery_problem' => $problem]);
+        $order->refresh();
+
+        if ($reported) {
+            $this->notifyPharmacy($order, new DeliveryUpdateNotification($order, DeliveryUpdateNotification::PROBLEM));
+            $this->notifyClient($order, new DeliveryProblemNotification($order));
+        }
+
+        return $reported;
+    }
+
+    /** The medicines are back at the pharmacy after a failed delivery: send them out again. */
+    public function takeBack(Order $order): bool
+    {
+        $back = (bool) Order::whereKey($order->id)->where('status', 'delivering')->whereNotNull('delivery_problem')
+            ->update(['status' => 'preparing', 'ready_at' => now(), 'delivery_problem' => null,
+                'delivery_user_id' => null, 'delivery_assigned_at' => null, 'delivery_reminded_at' => null]);
+        $order->refresh();
+
+        if ($back) {
+            $this->offerToDelivery($order);
+        }
+
+        return $back;
+    }
+
+    /** Nobody took the order for a while: call the delivery people again and warn the pharmacy. */
+    public function remindDelivery(Order $order): void
+    {
+        $order->update(['delivery_reminded_at' => now()]);
+        if ($this->couriersFor($order)->isEmpty()) {
+            return; // this pharmacy delivers on its own
+        }
+        $this->offerToDelivery($order);
+        $this->notifyPharmacy($order, new DeliveryUpdateNotification($order, DeliveryUpdateNotification::UNTAKEN));
+    }
+
+    /** The delivery person still holds this order's cash. */
+    public function remindCash(Order $order): void
+    {
+        $order->update(['cash_reminded_at' => now()]);
+        $this->safely($order, fn () => $order->deliveryUser?->notify(
+            new DeliveryUpdateNotification($order, DeliveryUpdateNotification::CASH_DUE)));
     }
 
     /** The pharmacy received the delivery person's cash. */
@@ -116,7 +194,7 @@ class OrderWorkflow
                 return false;
             }
 
-            return $locked->update(['status' => $status]
+            return $locked->update(['status' => $status, 'delivery_problem' => null]
                 + ($status === 'delivered' && $locked->delivery_user_id && ! $locked->payed
                     ? ['payed' => true, 'cash_collected_at' => now()] : []));
         });
@@ -144,9 +222,39 @@ class OrderWorkflow
 
         if ($paid) {
             $this->notifyClient($order, new OrderPaidNotification($order));
+            $this->tellCourierWhatToCollect($order);
         }
 
         return $paid;
+    }
+
+    /** Undo a mistaken "paid", or record that a cancelled order was refunded. */
+    public function markUnpaid(Order $order): bool
+    {
+        $undone = DB::transaction(function () use ($order) {
+            $locked = Order::lockForUpdate()->findOrFail($order->id);
+            if (! $locked->canBeUnpaid()) {
+                return false;
+            }
+            BonusPoint::where('source_type', 'order')->where('source_id', $locked->id)->where('used', false)->delete();
+
+            return $locked->update(['payed' => false]);
+        });
+        $order->refresh();
+
+        if ($undone) {
+            $this->tellCourierWhatToCollect($order);
+        }
+
+        return $undone;
+    }
+
+    private function tellCourierWhatToCollect(Order $order): void
+    {
+        if (in_array($order->status, ['preparing', 'delivering'], true)) {
+            $this->safely($order, fn () => $order->deliveryUser?->notify(
+                new DeliveryUpdateNotification($order, DeliveryUpdateNotification::PAYMENT)));
+        }
     }
 
     /**
@@ -164,9 +272,10 @@ class OrderWorkflow
             $locked->update(['status' => 'cancelled', 'cancelled_by' => $by, 'cancel_reason' => $reason]);
             Offer::whereKey($locked->offer_id)->update(['status' => 'cancelled']);
 
+            $reopen = $by === 'pharmacy' && ! $locked->delivery_problem;
             // A request sent to one pharmacy only has nobody left to offer on it, so
             // it opens to every pharmacy when that one cancels.
-            $locked->request->update($by === 'pharmacy'
+            $locked->request->update($reopen
                 ? ['status' => 'pending', 'model_type' => null, 'model_id' => null]
                 : ['status' => 'cancelled']);
 
@@ -180,7 +289,9 @@ class OrderWorkflow
 
         if ($by === 'pharmacy') {
             $this->notifyClient($order, new OrderCancelledNotification($order));
-            NewRequestNotifier::pharmacies($order->request, $order->pharmacy_id);
+            if ($order->request->status === 'pending') {
+                NewRequestNotifier::pharmacies($order->request, $order->pharmacy_id);
+            }
         } else {
             $this->notifyPharmacy($order, new OrderCancelledNotification($order));
         }

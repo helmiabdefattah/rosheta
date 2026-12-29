@@ -165,6 +165,12 @@ class PharmacyController extends Controller
 
     public function destroy(Pharmacy $pharmacy)
     {
+        if (\App\Models\Offer::where('pharmacy_id', $pharmacy->id)->exists() || \App\Models\Order::where('pharmacy_id', $pharmacy->id)->exists()) {
+            return redirect()->route('admin.pharmacies.index')->with('error', app()->getLocale() === 'ar'
+                ? 'لهذه الصيدلية عروض أو طلبات مسجلة. أوقف تفعيلها بدلًا من حذفها.'
+                : 'This pharmacy has offers or orders on record. Deactivate it instead of deleting it.');
+        }
+
         $pharmacy->delete();
 
         return redirect()->route('admin.pharmacies.index')

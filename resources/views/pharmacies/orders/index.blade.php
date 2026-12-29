@@ -10,6 +10,7 @@
 		<h3 class="text-lg font-semibold text-slate-900 shrink-0">{{ $l ? 'طلبات الصيدلية' : 'Pharmacy Orders' }}</h3>
 		<div class="stack-toolbar-mobile flex flex-col w-full lg:w-auto lg:items-center gap-3">
 			<form method="GET" action="{{ route('pharmacies.orders.index') }}" class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 w-full">
+				<input type="search" name="search" value="{{ request('search') }}" aria-label="{{ $l ? 'بحث' : 'Search' }}" placeholder="{{ $l ? 'رقم الطلب أو اسم العميل أو هاتفه' : 'Order, patient name or phone' }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary w-full sm:w-56 min-w-0">
 				<select name="status" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary w-full sm:w-auto min-w-0">
 					<option value="">{{ $l ? 'جميع الحالات' : 'All Statuses' }}</option>
 					@foreach(\App\Models\Order::statusLabels() as $value => $label)
@@ -106,6 +107,12 @@
 									<div><span class="inline-flex w-auto px-2 py-1 text-xs font-semibold rounded-full {{ $order->status_class }}">
 										{{ $order->status_label }}
 									</span>
+									@if($order->status === 'preparing' && $order->ready_at)
+										<div class="text-xs text-teal-700 mt-1">✓ {{ $l ? 'جاهز للاستلام' : 'Ready to collect' }}</div>
+									@endif
+									@if($order->delivery_problem)
+										<div class="text-xs text-red-700 mt-1 whitespace-normal max-w-[14rem]">⚠ {{ $l ? 'تعذّر التوصيل' : 'Delivery failed' }}: <bdi>{{ $order->delivery_problem }}</bdi></div>
+									@endif
 									@if($order->status === 'cancelled')
 										<div class="text-xs text-red-700 mt-1 whitespace-normal max-w-[14rem]">
 											{{ $order->cancelled_by === 'pharmacy' ? ($l ? 'ألغته الصيدلية' : 'Cancelled by you') : ($l ? 'ألغاه المريض' : 'Cancelled by the patient') }}@if($order->cancel_reason): <bdi>{{ $order->cancel_reason }}</bdi>@endif
@@ -134,6 +141,9 @@
 								<td class="px-6 py-4 whitespace-nowrap stack-td-actions" data-label="{{ $l ? 'الإجراءات' : 'Actions' }}">
 									<div class="flex flex-col gap-2 w-full lg:w-44">
 										{{-- Only the steps that come next; nothing goes backwards. --}}
+										@if($order->status === 'preparing' && !$order->ready_at)
+											@include('pharmacies.orders.action', ['route' => 'ready', 'class' => 'bg-teal-600 text-white hover:bg-teal-700', 'label' => $l ? 'الطلب جاهز' : 'Ready to collect'])
+										@endif
 										@if($order->status === 'preparing')
 											@include('pharmacies.orders.action', ['route' => 'update-status', 'status' => 'delivering', 'class' => 'bg-blue-600 text-white hover:bg-blue-700', 'label' => $order->deliveryUser ? ($l ? 'استلمه المندوب' : 'Courier collected it') : ($l ? 'خرج للتوصيل' : 'Out for delivery')])
 											@unless($order->deliveryUser)
@@ -142,11 +152,20 @@
 										@elseif($order->status === 'delivering')
 											@include('pharmacies.orders.action', ['route' => 'update-status', 'status' => 'delivered', 'class' => 'bg-blue-600 text-white hover:bg-blue-700', 'label' => $l ? 'تم التوصيل' : 'Delivered', 'confirm' => $l ? 'تأكيد أن المريض استلم الطلب؟' : 'Confirm the patient has the order?'])
 										@endif
+										@if($order->status === 'delivering' && $order->delivery_problem)
+											@include('pharmacies.orders.action', ['route' => 'take-back', 'class' => 'bg-amber-500 text-white hover:bg-amber-600', 'label' => $l ? 'عادت الأدوية، أرسلها مرة أخرى' : 'Medicines are back, send again', 'confirm' => $l ? 'هل عادت الأدوية إلى الصيدلية؟' : 'Are the medicines back at the pharmacy?'])
+										@endif
 										@if($order->cashIsOutstanding())
 											@include('pharmacies.orders.action', ['route' => 'settle-cash', 'class' => 'bg-amber-500 text-white hover:bg-amber-600', 'label' => ($l ? 'استلمت من المندوب ' : 'Received from courier ').number_format((float) $order->total_price, 2), 'confirm' => $l ? 'تأكيد استلام المبلغ من المندوب؟' : 'Confirm you received the cash from the delivery person?'])
 										@endif
 										@if(!$order->payed && $order->status !== 'cancelled')
 											@include('pharmacies.orders.action', ['route' => 'mark-paid', 'class' => 'bg-green-600 text-white hover:bg-green-700', 'label' => $l ? 'تحديد كمدفوع' : 'Mark Paid', 'confirm' => $l ? 'تأكيد أن المريض دفع للصيدلية مباشرة؟' : 'Confirm the patient paid the pharmacy directly?'])
+										@endif
+										@if($order->canBeUnpaid())
+											@include('pharmacies.orders.action', ['route' => 'mark-unpaid', 'class' => 'border border-gray-300 text-slate-700 hover:bg-gray-50', 'label' => $order->status === 'cancelled' ? ($l ? 'أعدت المبلغ للمريض' : 'Money returned to patient') : ($l ? 'تراجع عن الدفع' : 'Undo paid'), 'confirm' => $order->status === 'cancelled' ? ($l ? 'تأكيد إعادة المبلغ للمريض؟' : 'Confirm you returned the money?') : ($l ? 'تحديد الطلب كغير مدفوع؟' : 'Mark this order as not paid?')])
+										@endif
+										@if($order->status !== 'cancelled')
+											<a href="{{ route('pharmacies.orders.invoice', $order) }}" class="w-full px-3 py-2 rounded text-xs font-medium text-center border border-gray-300 text-slate-700 hover:bg-gray-50">🖨 {{ $l ? 'فاتورة' : 'Invoice' }}</a>
 										@endif
 										@if($order->status === 'preparing' && $order->deliveryUser)
 											@include('pharmacies.orders.action', ['route' => 'release-delivery', 'class' => 'border border-gray-300 text-slate-700 hover:bg-gray-50', 'label' => $l ? 'طلب مندوب آخر' : 'Ask for another courier', 'confirm' => $l ? 'إعادة الطلب لقائمة المندوبين؟' : 'Send this order back to all delivery people?'])

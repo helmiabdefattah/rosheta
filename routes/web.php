@@ -386,6 +386,13 @@ Route::middleware(['auth', 'active'])->prefix('pharmacy')->name('pharmacies.')->
 	Route::put('/orders/{order}/mark-paid', [App\Http\Controllers\PharmacyOrderController::class, 'markPaid'])->name('orders.mark-paid');
 	Route::put('/orders/{order}/cancel', [App\Http\Controllers\PharmacyOrderController::class, 'cancel'])->name('orders.cancel');
 	Route::put('/orders/{order}/settle-cash', [App\Http\Controllers\PharmacyOrderController::class, 'settleCash'])->name('orders.settle-cash');
+	Route::put('/orders/{order}/ready', [App\Http\Controllers\PharmacyOrderController::class, 'ready'])->name('orders.ready');
+	Route::put('/orders/{order}/take-back', [App\Http\Controllers\PharmacyOrderController::class, 'takeBack'])->name('orders.take-back');
+	Route::put('/orders/{order}/mark-unpaid', [App\Http\Controllers\PharmacyOrderController::class, 'markUnpaid'])->name('orders.mark-unpaid');
+	Route::get('/orders/{order}/invoice', [App\Http\Controllers\PharmacyOrderController::class, 'invoice'])->name('orders.invoice');
+	Route::put('/pause', [App\Http\Controllers\PharmacyDashboardController::class, 'togglePause'])->name('pause');
+	Route::get('/reports', [App\Http\Controllers\PharmacyReportController::class, 'index'])->name('reports.index');
+	Route::resource('staff', App\Http\Controllers\PharmacyStaffController::class)->only(['index', 'store', 'update', 'destroy']);
 	Route::put('/orders/{order}/release-delivery', [App\Http\Controllers\PharmacyOrderController::class, 'releaseDelivery'])->name('orders.release-delivery');
 	// Pharmacy Profile
 	Route::get('/profile/edit', [App\Http\Controllers\PharmacyProfileController::class, 'edit'])->name('profile.edit');
@@ -398,6 +405,7 @@ Route::middleware(['auth', 'active'])->prefix('delivery')->name('delivery.')->gr
     Route::put('/orders/{order}/take', [App\Http\Controllers\DeliveryController::class, 'take'])->name('orders.take');
     Route::put('/orders/{order}/release', [App\Http\Controllers\DeliveryController::class, 'release'])->name('orders.release');
     Route::put('/orders/{order}/status', [App\Http\Controllers\DeliveryController::class, 'updateStatus'])->name('orders.update-status');
+    Route::put('/orders/{order}/problem', [App\Http\Controllers\DeliveryController::class, 'problem'])->name('orders.problem');
 });
 
 // Test offers: the one admin page labs also use, each for its own offers.

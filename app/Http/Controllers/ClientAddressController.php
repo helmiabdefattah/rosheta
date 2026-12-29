@@ -135,7 +135,10 @@ class ClientAddressController extends Controller
             abort(403);
         }
         
-        $address->delete();
+        if (! $address->removeIfUnused()) {
+            return redirect()->route('client.addresses.index')
+                ->with('error', app()->getLocale() === 'ar' ? 'لا يمكن حذف هذا العنوان لأن عليه طلبًا مفتوحًا.' : 'This address is used by an open request, so it cannot be deleted.');
+        }
 
         return redirect()->route('client.addresses.index')
             ->with('success', app()->getLocale() === 'ar' 

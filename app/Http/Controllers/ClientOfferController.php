@@ -24,7 +24,7 @@ class ClientOfferController extends Controller
                 'offers' => function($query) use ($filterType) {
                     $query->whereIn('status', ['pending', 'accepted'])
                         ->with([
-                            'pharmacy:id,name,phone',
+                            'pharmacy' => fn ($p) => $p->select('id', 'name', 'phone')->withAvg('reviews', 'rating')->withCount('reviews'),
                             'laboratory:id,name,phone',
                             'lines' => function($q) use ($filterType) {
                                 $q->with([
@@ -98,7 +98,7 @@ class ClientOfferController extends Controller
                 'offers' => function($query) {
                     $query->whereIn('status', ['pending', 'accepted'])
                         ->with([
-                            'pharmacy:id,name,phone',
+                            'pharmacy' => fn ($p) => $p->select('id', 'name', 'phone')->withAvg('reviews', 'rating')->withCount('reviews'),
                             'laboratory:id,name,phone',
                             'lines' => function($q) {
                                 $q->with(['medicine:id,name', 'medicalTest:id,test_name_en,test_name_ar']);
@@ -123,6 +123,8 @@ class ClientOfferController extends Controller
                         'status' => $offer->status,
                         'vendor_status' => $offer->vendor_status,
                         'total_price' => $offer->total_price,
+                        'note' => $offer->note,
+                        'delivery_minutes' => $offer->delivery_minutes,
                         'provider_name' => $offer->laboratory_id
                             ? ($offer->laboratory->name ?? 'N/A')
                             : ($offer->pharmacy->name ?? 'N/A'),
