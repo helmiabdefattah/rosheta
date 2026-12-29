@@ -84,6 +84,7 @@
         .blob { animation: blob 7s infinite; }
         .role-tab[aria-selected="true"] { background: #0284c7; color: #fff; border-color: #0284c7; box-shadow: 0 6px 16px -6px rgba(2, 132, 199, .6); }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
 </head>
 <body class="min-h-screen bg-gradient-to-br from-indigo-50 via-sky-50 to-cyan-50 relative flex items-center justify-center py-12 px-4 font-sans">
 

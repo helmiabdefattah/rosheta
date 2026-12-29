@@ -24,7 +24,7 @@
                     colors: {
                         sidebar: '#0f172a', // Slate 900
                         sidebarHover: '#1e293b', // Slate 800
-                        primary: '#0d9488', // Teal 600
+                        primary: { ...tailwind.colors.teal, DEFAULT: '#0d9488' }, // Teal 600
                     }
                 }
             }
@@ -121,7 +121,7 @@
     </script>
 
     {{-- Shared design layer (background, cards, colours, width). --}}
-    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
     @stack('styles')
 </head>
 <body class="bg-gray-100 text-slate-800 font-sans antialiased overflow-hidden">
