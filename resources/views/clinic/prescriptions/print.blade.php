@@ -105,14 +105,19 @@
 
         @media print {
             @page { size: A5 portrait; margin: 0; }
-            /* Full page height, so the sheet's flex column still stretches and
-               `.footer { margin-top: auto }` pins the footer to the bottom of the
-               paper exactly as it sits in the on-screen preview. `min-height:auto`
-               collapsed the column, which left the footer floating up under the
-               last medicine. */
+            /* One page: the sheet fills the paper, so the footer sits at its bottom. */
             html, body { height: 100%; background: #fff; }
             .toolbar { display: none !important; }
             .sheet { box-shadow: none; margin: 0; width: auto; min-height: 100%; }
+            ol.meds > li, .requests, .sick-leave { break-inside: avoid; }
+
+            /* Several pages: a fixed footer prints at the bottom of each. Only where
+               every page can keep room for it, or it would cover medicines. */
+            @supports (box-decoration-break: clone) {
+                .sheet { display: block; min-height: 0; overflow: visible; }
+                .body { box-decoration-break: clone; padding-bottom: calc(var(--footer-h, 80mm) + 3mm); }
+                .footer { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; }
+            }
         }
     </style>
 </head>
@@ -273,8 +278,12 @@
         </script>
     @else
         <script>
-            // Auto-open the print dialog when arriving with ?auto=1
-            if (new URLSearchParams(location.search).get('auto')) window.print();
+            // Room to leave for the footer on each printed page; the address can wrap.
+            window.addEventListener('load', function () {
+                document.documentElement.style.setProperty('--footer-h', document.querySelector('.footer').offsetHeight + 'px');
+                // Auto-open the print dialog when arriving with ?auto=1
+                if (new URLSearchParams(location.search).get('auto')) window.print();
+            });
         </script>
     @endif
 </body>

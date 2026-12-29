@@ -12,6 +12,8 @@
 <head>
     <meta charset="utf-8">
     <style>
+        @page { margin-top: 8mm; footer: html_rx; }
+        @page :first { margin-top: 0; footer: html_rx; }
         /* mpdf-friendly: tables + block layout, no flex/grid. */
         body { font-family: dejavusans, sans-serif; color: #1e293b; font-size: 11px; }
         .header-td { background-color: #0d9488; color: #ffffff; padding: 14px 16px; }
@@ -52,6 +54,34 @@
     </style>
 </head>
 <body dir="{{ $dir }}">
+    {{-- A real page footer: bottom of every page, however short the text is. --}}
+    <htmlpagefooter name="rx">
+    <table width="100%" cellspacing="0" cellpadding="0">
+        <tr>
+            <td class="footer-td" align="{{ $start }}" valign="bottom">
+                {{-- Issued through the platform; the clinic stays the letterhead. --}}
+                @php $rxBrandLogo = App\Support\SiteBrand::logoDataUri(); @endphp
+                @if ($rxBrandLogo)
+                    <div><img src="{{ $rxBrandLogo }}" class="brand-logo" alt=""></div>
+                @endif
+                <div class="brand-name">{{ App\Support\SiteBrand::name() }}</div>
+                @if ($clinic?->address)<div>{{ $clinic->address }}</div>@endif
+                @if ($clinic?->phone_number)<div>{{ $clinic->phone_number }}</div>@endif
+            </td>
+            @php $rxQr = App\Support\LandingQrCode::dataUri(); @endphp
+            @if ($rxQr)
+                <td class="footer-td qr-cell" valign="bottom" width="90">
+                    <img src="{{ $rxQr }}" alt=""><br>
+                    {{ __('app.print.scan_hint') }}
+                </td>
+            @endif
+            <td class="footer-td" align="{{ $end }}" valign="bottom">
+                <div class="sign" style="margin-{{ $start }}: auto;">{{ __('app.print.signature') }}</div>
+            </td>
+        </tr>
+    </table>
+    </htmlpagefooter>
+
     {{-- Letterhead --}}
     <table width="100%" cellspacing="0" cellpadding="0">
         <tr>
@@ -133,31 +163,5 @@
             <span class="lbl">{{ __('app.common.notes') }}:</span> {{ $prescription->notes }}
         </div>
     @endif
-
-    {{-- Footer --}}
-    <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px;">
-        <tr>
-            <td class="footer-td" align="{{ $start }}" valign="bottom">
-                {{-- Issued through the platform; the clinic stays the letterhead. --}}
-                @php $rxBrandLogo = App\Support\SiteBrand::logoDataUri(); @endphp
-                @if ($rxBrandLogo)
-                    <div><img src="{{ $rxBrandLogo }}" class="brand-logo" alt=""></div>
-                @endif
-                <div class="brand-name">{{ App\Support\SiteBrand::name() }}</div>
-                @if ($clinic?->address)<div>{{ $clinic->address }}</div>@endif
-                @if ($clinic?->phone_number)<div>{{ $clinic->phone_number }}</div>@endif
-            </td>
-            @php $rxQr = App\Support\LandingQrCode::dataUri(); @endphp
-            @if ($rxQr)
-                <td class="footer-td qr-cell" valign="bottom" width="90">
-                    <img src="{{ $rxQr }}" alt=""><br>
-                    {{ __('app.print.scan_hint') }}
-                </td>
-            @endif
-            <td class="footer-td" align="{{ $end }}" valign="bottom">
-                <div class="sign" style="margin-{{ $start }}: auto;">{{ __('app.print.signature') }}</div>
-            </td>
-        </tr>
-    </table>
 </body>
 </html>
