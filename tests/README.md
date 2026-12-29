@@ -16,6 +16,8 @@ $M/mysqldump -uroot --no-data --skip-triggers --set-gtid-purged=OFF rosheta | $M
 $M/mysqldump -uroot --no-create-info --set-gtid-purged=OFF rosheta migrations governorates cities areas | $M/mysql -uroot rosheta_testing
 ```
 
+GitHub loads `tests/schema.sql` instead (see `deploy/README.md`); you can load it here too.
+
 ## After adding a migration
 
 ```bash
