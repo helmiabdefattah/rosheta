@@ -25,6 +25,8 @@ class Offer extends Model
         'visit_price',
         'request_type', // 'medicine' أو 'test'
         'insurance_supported',
+        'note', // from the pharmacy to the patient
+        'delivery_minutes',
     ];
 
     protected $casts = [
@@ -32,6 +34,14 @@ class Offer extends Model
         'visit_price' => 'decimal:2',
         'insurance_supported' => 'boolean',
     ];
+
+    /** @return array<int, string> minutes => label, for the offer form */
+    public static function deliveryTimes(): array
+    {
+        return app()->getLocale() === 'ar'
+            ? [30 => 'خلال نصف ساعة', 60 => 'خلال ساعة', 120 => 'خلال ساعتين', 240 => 'خلال ٤ ساعات', 1440 => 'خلال يوم']
+            : [30 => 'Within 30 minutes', 60 => 'Within an hour', 120 => 'Within 2 hours', 240 => 'Within 4 hours', 1440 => 'Within a day'];
+    }
 
     // Relationship with client request
     public function request()
@@ -89,7 +99,7 @@ class Offer extends Model
     // Helper to get the provider (pharmacy or laboratory)
     public function getProviderAttribute()
     {
-        if ($this->request_type == 'test') {
+        if ($this->laboratory_id !== null) {
             return $this->laboratory;
         }
         return $this->pharmacy;
@@ -98,7 +108,7 @@ class Offer extends Model
     // Helper to get the provider name
     public function getProviderNameAttribute()
     {
-        if ($this->request_type == 'test') {
+        if ($this->laboratory_id !== null) {
             return $this->laboratory->name ?? 'N/A';
         }
         return $this->pharmacy->name ?? 'N/A';
@@ -107,10 +117,53 @@ class Offer extends Model
     // Helper to get the provider ID
     public function getProviderIdAttribute()
     {
-        if ($this->request_type == 'test') {
+        if ($this->laboratory_id !== null) {
             return $this->laboratory_id;
         }
         return $this->pharmacy_id;
+    }
+
+    public const HIDE_PHARMACY_SETTING = 'offers.hide_pharmacy';
+
+    /**
+     * When the admin chose to hide pharmacies in offers, the patient sees neither
+     * the name nor the contacts until an offer is accepted. Call this on every
+     * offer before showing or sending it to a patient; do not save it afterwards.
+     */
+    public function maskForPatient(): static
+    {
+        if ($this->pharmacy_id && ! in_array($this->status, ['accepted', 'cancelled'], true)
+            && Setting::getBool(self::HIDE_PHARMACY_SETTING)) {
+            $this->pharmacy_id = null;
+            // The rating stays: it helps choosing and names nobody.
+            $rating = array_intersect_key($this->pharmacy?->getAttributes() ?? [], ['reviews_avg_rating' => 1, 'reviews_count' => 1]);
+            $this->setRelation('pharmacy', (new Pharmacy)->forceFill(['name' => app()->getLocale() === 'ar' ? 'صيدلية' : 'Pharmacy'] + $rating));
+            $this->note = $this->note ? preg_replace('/\+?[\d٠-٩][\d٠-٩\s\-]{6,}/u', '***', $this->note) : null;
+        }
+
+        return $this;
+    }
+
+    /** Active staff of the pharmacy / lab behind this offer; whoever made it when there is none. */
+    public function providerUsers()
+    {
+        $users = User::where('is_active', true)
+            ->when($this->laboratory_id,
+                fn ($q) => $q->where('laboratory_id', $this->laboratory_id),
+                fn ($q) => $q->where('pharmacy_id', $this->pharmacy_id))
+            ->get();
+
+        return $users->isNotEmpty() ? $users : collect([$this->user])->filter();
+    }
+
+    /** Offer statuses in the current language, as the pharmacy reads them. */
+    public function getStatusLabelAttribute(): string
+    {
+        $labels = app()->getLocale() === 'ar'
+            ? ['pending' => 'بانتظار رد المريض', 'accepted' => 'مقبول', 'rejected' => 'لم يتم اختياره', 'withdrawn' => 'مسحوب', 'cancelled' => 'ملغي', 'expired' => 'منتهي']
+            : ['pending' => 'Awaiting patient', 'accepted' => 'Accepted', 'rejected' => 'Not chosen', 'withdrawn' => 'Withdrawn', 'cancelled' => 'Cancelled', 'expired' => 'Expired'];
+
+        return $labels[$this->status] ?? ucfirst((string) $this->status);
     }
 
     // Scope for medicine offers

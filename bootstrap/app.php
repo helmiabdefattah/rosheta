@@ -14,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Route middleware alias for selective CORS
         $middleware->alias([
+            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+            'active' => \App\Http\Middleware\EnsureUserIsActive::class,
             'cors' => \App\Http\Middleware\CorsMiddleware::class,
             'doctor' => \App\Http\Middleware\EnsureUserIsDoctor::class,
             'clinic_staff' => \App\Http\Middleware\EnsureUserIsClinicStaff::class,

@@ -5,33 +5,49 @@
 
 @php
     $statCards = [
-        ['ar' => 'طلبات الأدوية المعلقة', 'en' => 'Pending Medicine Requests', 'value' => $stats['pending_requests'], 'color' => 'amber',
+        ['ar' => 'طلبات تنتظر عرضك', 'en' => 'Requests waiting for your offer', 'url' => route('pharmacies.requests.index'), 'value' => $stats['pending_requests'], 'color' => 'amber',
          'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-        ['ar' => 'إجمالي عروض الصيدلية', 'en' => 'Total Pharmacy Offers', 'value' => $stats['total_offers'], 'color' => 'blue',
+        ['ar' => 'عروض تنتظر رد المريض', 'en' => 'Offers awaiting the patient', 'url' => route('pharmacies.offers.index'), 'value' => $stats['pending_offers'], 'color' => 'blue',
          'icon' => 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 011 12V7a4 4 0 014-4z'],
-        ['ar' => 'العروض المقبولة', 'en' => 'Accepted Offers', 'value' => $stats['accepted_offers'], 'color' => 'emerald',
+        ['ar' => 'طلبات قيد التنفيذ', 'en' => 'Orders in progress', 'url' => route('pharmacies.orders.index'), 'value' => $stats['active_orders'], 'color' => 'emerald',
          'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
-        ['ar' => 'مستخدمي الصيدلية', 'en' => 'Pharmacy Users', 'value' => $stats['total_users'], 'color' => 'purple',
-         'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
+        ['ar' => 'مبالغ مع المندوبين (ج.م)', 'en' => 'Cash with delivery (EGP)', 'url' => route('pharmacies.orders.index', ['cash' => 1]), 'value' => number_format($stats['cash_with_delivery'], 2), 'color' => 'purple',
+         'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'],
     ];
 @endphp
 
 @section('content')
+    <form method="POST" action="{{ route('pharmacies.pause') }}" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 {{ $pharmacy->paused_at ? 'bg-amber-50 border border-amber-200' : 'bg-white shadow-sm' }}">
+        @csrf
+        @method('PUT')
+        <p class="text-sm {{ $pharmacy->paused_at ? 'text-amber-900' : 'text-slate-600' }}">
+            @if($pharmacy->paused_at)
+                <strong>{{ app()->getLocale() === 'ar' ? 'إشعارات الطلبات الجديدة متوقفة.' : 'New-request notifications are paused.' }}</strong>
+                {{ app()->getLocale() === 'ar' ? 'تصلك فقط الطلبات المرسلة لصيدليتك بالاسم.' : 'You only hear about requests sent to your pharmacy by name.' }}
+            @else
+                {{ app()->getLocale() === 'ar' ? 'تستقبل إشعارات الطلبات الجديدة الآن.' : 'You are receiving new-request notifications.' }}
+            @endif
+        </p>
+        <button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium {{ $pharmacy->paused_at ? 'bg-green-600 text-white hover:bg-green-700' : 'border border-slate-300 text-slate-700 hover:bg-slate-50' }}">
+            {{ $pharmacy->paused_at ? (app()->getLocale() === 'ar' ? 'استئناف' : 'Resume') : (app()->getLocale() === 'ar' ? 'إيقاف مؤقت' : 'Pause') }}
+        </button>
+    </form>
+
     <!-- Statistics Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 mb-6">
         @foreach($statCards as $card)
             @php $c = $card['color']; @endphp
-            <div class="group bg-white rounded-xl shadow-sm border-s-4 border-{{ $c }}-500 p-5 flex items-center justify-between gap-4">
+            <a href="{{ $card['url'] }}" class="group bg-white rounded-xl shadow-sm border-s-4 border-{{ $c }}-500 p-4 sm:p-5 flex items-center justify-between gap-4">
                 <div class="min-w-0">
-                    <p class="text-sm font-medium text-slate-600 truncate">{{ app()->getLocale() === 'ar' ? $card['ar'] : $card['en'] }}</p>
-                    <p class="mt-2 text-3xl font-bold text-slate-800">{{ $card['value'] }}</p>
+                    <p class="text-sm font-medium text-slate-600">{{ app()->getLocale() === 'ar' ? $card['ar'] : $card['en'] }}</p>
+                    <p class="mt-2 text-2xl sm:text-3xl font-bold text-slate-800">{{ $card['value'] }}</p>
                 </div>
-                <div class="w-12 h-12 rounded-2xl bg-{{ $c }}-100 text-{{ $c }}-600 flex items-center justify-center shrink-0 transition-colors duration-300 group-hover:bg-{{ $c }}-600 group-hover:text-white">
+                <div class="hidden sm:flex w-12 h-12 rounded-2xl bg-{{ $c }}-100 text-{{ $c }}-600 items-center justify-center shrink-0 transition-colors duration-300 group-hover:bg-{{ $c }}-600 group-hover:text-white">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $card['icon'] }}"/>
                     </svg>
                 </div>
-            </div>
+            </a>
         @endforeach
     </div>
 
@@ -110,13 +126,13 @@
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
                     <tr>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'رقم الطلب' : 'Request ID' }}</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'العميل' : 'Client' }}</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الهاتف' : 'Phone' }}</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'عدد الأدوية' : 'Medicines Count' }}</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'العنوان' : 'Address' }}</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'تاريخ الإنشاء' : 'Created At' }}</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الإجراءات' : 'Actions' }}</th>
+                        <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'رقم الطلب' : 'Request ID' }}</th>
+                        <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'العميل' : 'Client' }}</th>
+                        <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الهاتف' : 'Phone' }}</th>
+                        <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'عدد الأدوية' : 'Medicines Count' }}</th>
+                        <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'العنوان' : 'Address' }}</th>
+                        <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'تاريخ الإنشاء' : 'Created At' }}</th>
+                        <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الإجراءات' : 'Actions' }}</th>
                     </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">

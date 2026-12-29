@@ -92,7 +92,11 @@ class ClientController extends Controller
 
     public function destroy(Client $client)
     {
-        $client->delete();
+        if (! $client->erase()) {
+            return redirect()->route('admin.clients.index')->with('error', app()->getLocale() === 'ar'
+                ? 'لا يمكن حذف العميل وعنده طلب أو زيارة تمريض لم تكتمل.'
+                : 'This client still has an order or a nurse visit in progress.');
+        }
 
         return redirect()->route('admin.clients.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تم حذف العميل بنجاح' : 'Client deleted successfully');

@@ -14,6 +14,8 @@ class OfferCreatedNotification extends BaseNotification
     public function __construct(
         public Offer $offer
     ) {
+        // A copy: the patient may not be allowed to see which pharmacy it is yet.
+        $this->offer = (clone $offer)->maskForPatient();
     }
 
     protected function getTitleAr(): string

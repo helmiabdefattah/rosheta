@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ClientRequest;
 use App\Models\Offer;
+use App\Models\Order;
 use App\Models\Pharmacy;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -29,49 +29,38 @@ class PharmacyDashboardController extends Controller
 				);
 		}
 
-		$requestType = 'medicine';
+		$orders = fn () => Order::where('pharmacy_id', $pharmacy->id);
 
 		$stats = [
-			'total_requests' => ClientRequest::where('type', $requestType)->count(),
-			'pending_requests' => ClientRequest::where('type', $requestType)->where('status', 'pending')->count(),
-			'total_offers' => Offer::where('pharmacy_id', $pharmacy->id)->where('request_type', $requestType)->count(),
-			'accepted_offers' => Offer::where('pharmacy_id', $pharmacy->id)->where('request_type', $requestType)->where('status', 'accepted')->count(),
-			'pending_offers' => Offer::where('pharmacy_id', $pharmacy->id)->where('request_type', $requestType)->where('status', 'pending')->count(),
-			'total_users' => User::where('pharmacy_id', $pharmacy->id)->count(),
+			'pending_requests' => ClientRequest::openToPharmacy($pharmacy->id)->count(),
+			'pending_offers' => Offer::where('pharmacy_id', $pharmacy->id)->where('status', 'pending')->count(),
+			'active_orders' => $orders()->whereIn('status', ['preparing', 'delivering'])->count(),
+			'cash_with_delivery' => (float) $orders()->whereNotNull('cash_collected_at')->whereNull('cash_settled_at')->sum('total_price'),
 		];
 
-		$recentRequests = ClientRequest::where('type', $requestType)
-			->where('status', 'pending')
-			->where(function($query) use ($pharmacy) {
-				// Show requests specifically for this pharmacy
-				$query->where(function($subQ) use ($pharmacy) {
-					$subQ->where('model_type', 'App\Models\Pharmacy')
-						 ->where('model_id', $pharmacy->id);
-				})
-				// OR show requests without specific provider (available to all)
-				->orWhere(function($subQ) {
-					$subQ->whereNull('model_type')
-						 ->whereNull('model_id');
-				});
-			})
-			->whereDoesntHave('offers', function ($q) use ($pharmacy) {
-				$q->where('pharmacy_id', $pharmacy->id);
-			})
+		$recentRequests = ClientRequest::openToPharmacy($pharmacy->id)
 			->with([
 				'client',
 				'address.area.city.governorate',
 				'lines' => function ($q) {
 					$q->where('item_type', 'medicine')->with('medicine');
 				},
-				'offers' => function ($q) use ($pharmacy) {
-					$q->where('pharmacy_id', $pharmacy->id);
-				}
 			])
 			->orderBy('created_at', 'desc')
 			->limit(5)
-			->get();
+			->get()
+			->each(fn ($r) => $r->maskForPharmacy());
 
 		return view('pharmacies.dashboard', compact('pharmacy', 'stats', 'recentRequests'));
+	}
+
+	/** Closed for the night or too busy: stop new-request notifications until switched back on. */
+	public function togglePause()
+	{
+		$pharmacy = Pharmacy::findOrFail(Auth::user()->pharmacy_id ?? 0);
+		$pharmacy->update(['paused_at' => $pharmacy->paused_at ? null : now()]);
+
+		return redirect()->route('pharmacies.dashboard');
 	}
 }
 

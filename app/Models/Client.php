@@ -9,9 +9,13 @@ use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class Client extends Authenticatable
 {
+    use Concerns\OwnsDeviceTokens;
     use HasFactory, HasApiTokens, Notifiable;
 
     protected $fillable = [
@@ -126,6 +130,59 @@ class Client extends Authenticatable
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);
+    }
+
+    /**
+     * Delete the account. A patient with past requests is made anonymous instead:
+     * pharmacies keep their sales records, without the person, their addresses,
+     * notes or prescription photos.
+     *
+     * @return bool false while a pharmacy order or a nurse visit is still on its way
+     */
+    public function erase(): bool
+    {
+        $requestIds = $this->requests()->pluck('id');
+        if (Order::whereIn('client_request_id', $requestIds)->whereNotNull('pharmacy_id')
+            ->whereIn('status', ['preparing', 'delivering'])->exists()
+            || HomeNurseRequest::where('client_id', $this->id)->whereIn('status', ['scheduled', 'in_progress'])->exists()) {
+            return false;
+        }
+
+        $photos = $this->requests()->toBase()->pluck('images')
+            ->flatMap(fn ($json) => json_decode($json ?? '[]', true) ?: [])
+            ->map(fn ($name) => 'requests/'.basename($name))->all();
+        $avatar = $this->avatar;
+
+        DB::transaction(function () use ($requestIds) {
+            $this->tokens()->delete();
+            $this->notifications()->delete();
+
+            if ($requestIds->isEmpty()) {
+                $this->addresses()->delete();
+                $this->delete();
+
+                return;
+            }
+
+            Offer::whereIn('client_request_id', $requestIds)->where('status', 'pending')->update(['status' => 'expired']);
+            $this->requests()->where('status', 'pending')->update(['status' => 'cancelled']);
+            $this->requests()->toBase()->update(['images' => '[]', 'note' => null]);
+            $this->addresses()->toBase()->update(['address' => '—', 'location' => null]);
+
+            // Everything about the person, except what a sales record needs.
+            $this->forceFill(array_fill_keys([
+                'email', 'avatar', 'gender', 'dob', 'national_id', 'blood_type', 'address', 'allergies',
+                'chronic_diseases', 'medical_history', 'fcm_token_web', 'fcm_token_mobile', 'remember_token',
+            ], null) + [
+                'name' => 'حساب محذوف',
+                'phone_number' => 'deleted-'.$this->id,
+                'password' => Str::random(40),
+            ])->save();
+        });
+
+        Storage::disk('public')->delete(array_filter([...$photos, $avatar]));
+
+        return true;
     }
 
     protected static function booted(): void

@@ -73,15 +73,9 @@
 		<form method="GET" action="{{ route('client.orders.index') }}" class="flex flex-wrap items-center gap-3">
 			<select name="status" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary">
 				<option value="">{{ app()->getLocale() === 'ar' ? 'جميع الحالات' : 'All Statuses' }}</option>
-				<option value="preparing" {{ request('status') === 'preparing' ? 'selected' : '' }}>
-					{{ app()->getLocale() === 'ar' ? 'قيد التحضير' : 'Preparing' }}
-				</option>
-				<option value="delivering" {{ request('status') === 'delivering' ? 'selected' : '' }}>
-					{{ app()->getLocale() === 'ar' ? 'قيد التوصيل' : 'Delivering' }}
-				</option>
-				<option value="delivered" {{ request('status') === 'delivered' ? 'selected' : '' }}>
-					{{ app()->getLocale() === 'ar' ? 'تم التوصيل' : 'Delivered' }}
-				</option>
+				@foreach(\App\Models\Order::statusLabels() as $value => $label)
+					<option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
+				@endforeach
 			</select>
 			<select name="paid" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary">
 				<option value="">{{ app()->getLocale() === 'ar' ? 'جميع الطلبات' : 'All Orders' }}</option>
@@ -160,7 +154,8 @@
 			</div>
 		@else
 			<div class="p-8 text-center text-slate-500">
-				{{ app()->getLocale() === 'ar' ? 'لا توجد طلبات' : 'No orders found.' }}
+				<p>{{ app()->getLocale() === 'ar' ? 'لا توجد طلبات' : 'No orders found.' }}</p>
+				<a href="{{ route('client.offers.index') }}" class="inline-block mt-3 text-sm font-semibold text-primary underline">{{ app()->getLocale() === 'ar' ? 'راجع العروض على طلباتك' : 'See offers on your requests' }}</a>
 			</div>
 		@endif
 	</div>
@@ -188,21 +183,18 @@
 			}
 
 			function refreshOrders() {
+				// Never throw away a review the patient is writing.
+				const $box = $('#ordersContainer');
+				if ($box.find('.star-rating input:checked').length || $box.find('textarea').is(function () { return this.value || this === document.activeElement; })) {
+					return;
+				}
+				const openItems = $box.find('details').map(function () { return this.open; }).get();
 				$('#refreshIndicator').removeClass('hidden');
 
-				// Get current filter values
-				const status = $('select[name="status"]').val() || '';
-				const paid = $('select[name="paid"]').val() || '';
-				const search = $('input[name="search"]').val() || '';
-
 				$.ajax({
-					url: '{{ route("client.orders.index") }}',
+					// The same page and filters the patient is looking at.
+					url: window.location.href,
 					method: 'GET',
-					data: {
-						status: status,
-						paid: paid,
-						search: search
-					},
 					headers: {
 						'X-Requested-With': 'XMLHttpRequest',
 						'Accept': 'text/html'
@@ -212,7 +204,7 @@
 						const $temp = $('<div>').html(html);
 						const $newContent = $temp.find('#ordersContainer').html();
 						if ($newContent) {
-							$('#ordersContainer').html($newContent);
+							$('#ordersContainer').html($newContent).find('details').each(function (i) { this.open = !!openItems[i]; });
 						}
 						updateLastRefreshTime();
 					},
@@ -224,18 +216,6 @@
 					}
 				});
 			}
-
-			// Star rating initialization (same as offers page)
-			document.addEventListener('DOMContentLoaded', function () {
-				document.querySelectorAll('.star-rating').forEach(function(group) {
-					const radios = group.querySelectorAll('input[type="radio"]');
-					radios.forEach(function(radio) {
-						radio.addEventListener('change', function() {
-							// No-op, CSS sibling selector handles color
-						});
-					});
-				});
-			});
 
 			$(document).ready(function() {
 				// Initial setup

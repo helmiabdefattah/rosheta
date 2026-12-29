@@ -48,7 +48,9 @@
                     <dl class="space-y-2 text-sm">
                         <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
                             <dt class="text-slate-500 shrink-0">{{ $l ? 'الاسم' : 'Name' }}</dt>
-                            <dd class="text-slate-800 font-medium text-end">{{ $user->name }}</dd>
+                            <dd class="text-slate-800 font-medium text-end">{{ $user->name }}
+                            @if($user->is_delivery)<span class="inline-block px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-800">{{ $l ? 'مندوب' : 'Delivery' }}</span>
+                            @elseif($user->is_admin)<span class="inline-block px-2 py-0.5 text-xs rounded-full bg-purple-100 text-purple-800">{{ $l ? 'مشرف' : 'Admin' }}</span>@endif</dd>
                         </div>
                         <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
                             <dt class="text-slate-500 shrink-0">{{ $l ? 'البريد' : 'Email' }}</dt>
@@ -86,7 +88,9 @@
                     @foreach($users as $user)
                         <tr class="hover:bg-slate-50">
                             <td class="px-4 py-3 text-sm text-slate-800 font-medium">#{{ $user->id }}</td>
-                            <td class="px-4 py-3 text-sm text-slate-700">{{ $user->name }}</td>
+                            <td class="px-4 py-3 text-sm text-slate-700">{{ $user->name }}
+                            @if($user->is_delivery)<span class="inline-block px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-800">{{ $l ? 'مندوب' : 'Delivery' }}</span>
+                            @elseif($user->is_admin)<span class="inline-block px-2 py-0.5 text-xs rounded-full bg-purple-100 text-purple-800">{{ $l ? 'مشرف' : 'Admin' }}</span>@endif</td>
                             <td class="px-4 py-3 text-sm text-slate-700">{{ $user->email }}</td>
                             <td class="px-4 py-3 text-sm text-slate-700">{{ $user->pharmacy->name ?? '—' }}</td>
                             <td class="px-4 py-3 text-sm text-slate-700">{{ $user->laboratory->name ?? '—' }}</td>

@@ -80,6 +80,15 @@ class AuthController extends Controller
 
         $staffUser = $this->findUserByLogin($login);
         if ($staffUser && Hash::check($password, $staffUser->password)) {
+            // Same rule as the website: a deactivated account cannot sign in.
+            if (! $staffUser->is_active) {
+                throw ValidationException::withMessages([
+                    'login' => [app()->getLocale() === 'ar'
+                        ? 'حسابك غير مفعّل. يرجى التواصل مع الإدارة لتفعيل الحساب.'
+                        : 'Your account is not active. Please contact the administration to activate it.'],
+                ]);
+            }
+
             $this->applyOptionalFcm($staffUser, $request);
 
             $token = $staffUser->createToken('auth_token')->plainTextToken;
@@ -129,6 +138,8 @@ class AuthController extends Controller
             $token = $auth->currentAccessToken();
             if ($token !== null) {
                 $token->delete();
+                // This phone stops getting the account's notifications.
+                $auth->forceFill(['fcm_token_mobile' => null])->save();
             }
         }
 
@@ -310,6 +321,7 @@ class AuthController extends Controller
             'laboratory_id' => $user->laboratory_id,
             'pharmacy_id' => $user->pharmacy_id,
             'nurse_id' => $user->nurse_id,
+            'is_delivery' => (bool) $user->is_delivery,
             'is_doctor' => $user->doctor()->exists(),
         ];
     }

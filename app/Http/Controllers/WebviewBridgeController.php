@@ -106,6 +106,8 @@ class WebviewBridgeController extends Controller
                 abort(404, 'User not found');
             }
 
+            // The app shares one WebView: never leave the previous account signed in beside this one.
+            Auth::guard('client')->logout();
             Auth::guard('web')->login($user);
             $request->session()->regenerate();
 
@@ -123,6 +125,7 @@ class WebviewBridgeController extends Controller
             abort(404, 'Client not found');
         }
 
+        Auth::guard('web')->logout();
         Auth::guard('client')->login($client);
         $request->session()->regenerate();
 
@@ -136,6 +139,9 @@ class WebviewBridgeController extends Controller
     {
         if ($user->laboratory_id) {
             return route('laboratories.dashboard');
+        }
+        if ($user->is_delivery) {
+            return route('delivery.orders.index');
         }
         if ($user->pharmacy_id) {
             return route('pharmacies.dashboard');
@@ -175,7 +181,7 @@ class WebviewBridgeController extends Controller
             return $default;
         }
 
-        $allowedPrefixes = ['/admin', '/laboratory', '/pharmacy', '/nurse', '/doctor', '/client', '/practice', '/clinic', '/user'];
+        $allowedPrefixes = ['/admin', '/laboratory', '/pharmacy', '/delivery', '/nurse', '/doctor', '/client', '/practice', '/clinic', '/user'];
 
         foreach ($allowedPrefixes as $prefix) {
             if ($path === $prefix || str_starts_with($path, $prefix.'/')) {

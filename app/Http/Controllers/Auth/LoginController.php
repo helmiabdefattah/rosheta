@@ -29,6 +29,9 @@ class LoginController extends Controller
             if ($user->laboratory_id) {
                 return redirect()->route('laboratories.dashboard');
             }
+            if ($user->is_delivery) {
+                return redirect()->route('delivery.orders.index');
+            }
             if ($user->pharmacy_id) {
                 return redirect()->route('pharmacies.dashboard');
             }
@@ -111,6 +114,9 @@ class LoginController extends Controller
             if ($user->laboratory_id) {
                 return redirect()->route('laboratories.dashboard');
             }
+            if ($user->is_delivery) {
+                return redirect()->route('delivery.orders.index');
+            }
             if ($user->pharmacy_id) {
                 return redirect()->route('pharmacies.dashboard');
             }
@@ -159,8 +165,7 @@ class LoginController extends Controller
     /**
      * Developer mode only: sign in as an admin without a password.
      *
-     * There is no admin flag — an admin is a User with no lab, pharmacy, nurse,
-     * charity, assistant, doctor or clinic attached (the login() fallthrough).
+     * An admin is a User with is_admin set and no provider attached.
      * DEV_ADMIN_EMAIL in .env pins a specific account.
      */
     public function devLoginAdmin(Request $request)
@@ -172,6 +177,7 @@ class LoginController extends Controller
         $admin = $email
             ? User::where('email', $email)->first()
             : User::where('is_active', true)
+                ->where('is_admin', true)
                 ->whereNull('laboratory_id')
                 ->whereNull('pharmacy_id')
                 ->whereNull('nurse_id')
@@ -200,6 +206,9 @@ class LoginController extends Controller
      */
     public function logout(Request $request)
     {
+        // This browser stops getting the account's notifications.
+        (Auth::guard('client')->user() ?? Auth::user())?->forceFill(['fcm_token_web' => null])->save();
+
         // Logout from both guards
         if (Auth::guard('client')->check()) {
             Auth::guard('client')->logout();

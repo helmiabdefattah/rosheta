@@ -30,7 +30,10 @@ class MedicalTestOfferController extends Controller
             $laboratories = Laboratory::orderBy('name')->get(['id', 'name']);
         }
 
-        $medicalTests = MedicalTest::orderBy('test_name_en')->where('type',$laboratory->type)->get(['id', 'test_name_en', 'test_name_ar']);
+        $medicalTests = MedicalTest::orderBy('test_name_en')
+            // A lab of type "both", or an admin, picks from every test.
+            ->when(in_array($laboratory?->type, ['test', 'radiology'], true), fn ($q) => $q->where('type', $laboratory->type))
+            ->get(['id', 'test_name_en', 'test_name_ar']);
 
         return view('admin.medical-test-offers.create', compact('medicalTests', 'laboratory', 'laboratories', 'hasLaboratory'));
     }
@@ -56,7 +59,7 @@ class MedicalTestOfferController extends Controller
             $offerPrice = $validated['offer_price'];
             $discount = round((($price - $offerPrice) / $price) * 100, 2);
         } else {
-            $discount = $validated['discount'];
+            $discount = $validated['discount'] ?? 0;
             $offerPrice = round($price - ($price * $discount / 100), 2);
         }
 
@@ -95,8 +98,15 @@ class MedicalTestOfferController extends Controller
             );
     }
 
+    private function authorizeOffer(MedicalTestOffer $offer): void
+    {
+        $user = Auth::user();
+        abort_if($user->laboratory_id && (int) $offer->laboratory_id !== (int) $user->laboratory_id, 403);
+    }
+
     public function show(MedicalTestOffer $medicalTestOffer)
     {
+        $this->authorizeOffer($medicalTestOffer);
         $medicalTestOffer->load(['laboratory', 'medicalTest']);
         return view('admin.medical-test-offers.show', compact('medicalTestOffer'));
     }
@@ -161,6 +171,7 @@ class MedicalTestOfferController extends Controller
 
     public function destroy(MedicalTestOffer $medicalTestOffer)
     {
+        $this->authorizeOffer($medicalTestOffer);
         $medicalTestOffer->delete();
 
         return redirect()->route('admin.medical-test-offers.index')
