@@ -93,3 +93,9 @@
 </div>
 @endsection
 
+@push('scripts')
+<script>
+	// A new request arrived: show it, unless the user is typing.
+	window.addEventListener('fcm-message', () => { if (!document.hidden && document.activeElement?.tagName !== 'INPUT') location.reload(); });
+</script>
+@endpush

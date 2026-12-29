@@ -4,13 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClientRequest;
-use App\Models\ClientRequestLine;
 use App\Models\MedicalTestOffer;
 use App\Models\Offer;
-use App\Models\OfferLine;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use App\Models\Laboratory;
+use App\Services\DirectLabOffer;
 use Illuminate\Http\JsonResponse;
 
 class OfferController extends Controller
@@ -41,9 +40,9 @@ class OfferController extends Controller
         }
         // 2️⃣ Load offers with relations
         $offers = Offer::where('client_request_id', $requestId)
-            ->select('id', 'client_request_id', 'pharmacy_id', 'status', 'total_price','laboratory_id')
+            ->select('id', 'client_request_id', 'pharmacy_id', 'status', 'total_price', 'visit_price', 'insurance_supported', 'laboratory_id', 'note', 'delivery_minutes')
             ->with([
-                'pharmacy:id,name',
+                'pharmacy' => fn ($p) => $p->select('id', 'name')->withAvg('reviews', 'rating')->withCount('reviews'),
                 'lines:id,offer_id,medicine_id,quantity,unit,price',
                 'lines.medicine:id,name,arabic',
                 'laboratory:id,name,phone',
@@ -51,7 +50,8 @@ class OfferController extends Controller
                 'testLines.medicalTest:id,test_name_en,test_name_ar',
             ])
             ->get();
-//dd($offers);
+        $offers->each->maskForPatient();
+
         return response()->json([
             'status' => true,
             'offers' => $offers,
@@ -227,7 +227,7 @@ class OfferController extends Controller
     public function clientOrders(Request $request)
     {
         $request->validate([
-            'status' => 'sometimes|string|in:pending,preparing,delivering,delivered', // Order status filter
+            'status' => 'sometimes|string|in:pending,preparing,delivering,delivered,cancelled', // Order status filter
         ]);
 
         $clientId = $request->user()->id; // never a client_id from the URL
@@ -240,7 +240,8 @@ class OfferController extends Controller
             ->with([
                 'request:id,created_at',
                 'pharmacy:id,name,address,phone',
-                'offer:id,total_price',
+                'offer:id,total_price,visit_price,insurance_supported',
+                'deliveryUser:id,name,phone_number',
                 'lines:id,order_id,medicine_id,quantity,unit,price',
                 'lines.medicine:id,name,arabic',
             ]);
@@ -262,105 +263,14 @@ class OfferController extends Controller
             'count' => $orders->count(),
         ]);
     }
-    public function createDirectOffer(Request $request)
+
+    /** Take up a test offer a laboratory has published. */
+    public function createDirectOffer(Request $request, DirectLabOffer $direct)
     {
-        $request->validate([
-            'type' => 'required|in:medicine,test',
-
-            // request data
-            'note' => 'nullable|string',
-
-            // provider
-            'pharmacy_id' => 'required_if:type,medicine|nullable|exists:pharmacies,id',
-            'laboratory_id' => 'required_if:type,test|nullable|exists:laboratories,id',
-
-            // lines
-            'lines' => 'required|array|min:1',
-            'lines.*.item_type' => 'required|in:medicine,test',
-            'lines.*.medicine_id' => 'required_if:lines.*.item_type,medicine|nullable|exists:medicines,id',
-            'lines.*.medical_test_id' => 'required_if:lines.*.item_type,test|nullable|exists:medical_tests,id',
-            'lines.*.quantity' => 'nullable|integer|min:1',
-            'lines.*.unit' => 'nullable|string',
-            'lines.*.price' => 'required|numeric|min:0',
+        return response()->json([
+            'status' => true,
+            'message' => 'Accepted offer created successfully',
+            'offer' => $direct->create($request, $request->user()),
         ]);
-
-        \DB::beginTransaction();
-
-        try {
-            /** 1️⃣ Create Client Request */
-            $clientRequest = ClientRequest::create([
-                'client_id' => auth()->id(),
-                'client_address_id' => $request->client_address_id,
-                'note' => $request->note,
-                'status' => 'confirmed',
-                'type' => $request->type,
-            ]);
-
-            /** 2️⃣ Create Client Request Lines */
-            foreach ($request->lines as $line) {
-                ClientRequestLine::create([
-                    'client_request_id' => $clientRequest->id,
-                    'item_type' => $line['item_type'],
-                    'medicine_id' => $line['medicine_id'] ?? null,
-                    'medical_test_id' => $line['medical_test_id'] ?? null,
-                    'quantity' => $line['quantity'] ?? 1,
-                    'unit' => $line['unit'] ?? null,
-                ]);
-            }
-
-            /** 3️⃣ Calculate total price */
-            $totalPrice = collect($request->lines)->sum(function ($line) {
-                return ($line['quantity'] ?? 1) * $line['price'];
-            });
-
-            /** 4️⃣ Create Accepted Offer */
-            $offer = Offer::create([
-                'client_request_id' => $clientRequest->id,
-                'pharmacy_id' => $request->type === 'medicine' ? $request->pharmacy_id : null,
-                'laboratory_id' => $request->type === 'test' ? $request->laboratory_id : null,
-                'user_id' => auth()->id(),
-                'status' => 'accepted',
-                'vendor_status' => 'preparing',
-                'total_price' => $totalPrice,
-                'request_type' => $request->type,
-            ]);
-
-            /** 5️⃣ Create Offer Lines */
-            foreach ($request->lines as $line) {
-                OfferLine::create([
-                    'offer_id' => $offer->id,
-                    'item_type' => $line['item_type'],
-                    'medicine_id' => $line['medicine_id'] ?? null,
-                    'medical_test_id' => $line['medical_test_id'] ?? null,
-                    'quantity' => $line['quantity'] ?? 1,
-                    'unit' => $line['unit'] ?? null,
-                    'price' => $line['price'],
-                ]);
-            }
-
-            \DB::commit();
-
-            return response()->json([
-                'status' => true,
-                'message' => 'Accepted offer created successfully',
-                'offer' => $offer->load([
-                    'request.lines',
-                    'medicineLines.medicine',
-                    'testLines.medicalTest',
-                    'pharmacy',
-                    'laboratory',
-                ]),
-            ]);
-
-        } catch (\Throwable $e) {
-            \DB::rollBack();
-
-            return response()->json([
-                'status' => false,
-                'message' => $e->getMessage(),
-            ], 500);
-        }
     }
-
-
 }

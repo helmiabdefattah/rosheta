@@ -85,7 +85,7 @@ class ClientAddressController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $address = ClientAddress::findOrFail($id);
+        $address = $request->user()->addresses()->findOrFail($id);
 
         $validated = $request->validate([
             'address' => 'sometimes|required|string|max:255',
@@ -118,10 +118,12 @@ class ClientAddressController extends Controller
     /**
      * Delete client address
      */
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        $address = ClientAddress::findOrFail($id);
-        $address->delete();
+        $address = $request->user()->addresses()->findOrFail($id);
+        if (! $address->removeIfUnused()) {
+            return response()->json(['message' => app()->getLocale() === 'ar' ? 'لا يمكن حذف هذا العنوان لأن عليه طلبًا مفتوحًا.' : 'This address is used by an open request, so it cannot be deleted.'], 422);
+        }
 
         return response()->json([
             'message' => 'Address deleted successfully'

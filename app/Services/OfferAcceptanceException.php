@@ -20,6 +20,7 @@ class OfferAcceptanceException extends RuntimeException
         return match ($this->reason) {
             'not_yours' => $ar ? 'هذا العرض لا يخص طلباتك.' : 'This offer is not on one of your requests.',
             'not_pending' => $ar ? 'لا يمكن قبول هذا العرض لأنه لم يعد متاحًا.' : 'This offer is no longer available to accept.',
+            'provider_inactive' => $ar ? 'هذه الصيدلية متوقفة عن العمل حاليًا. اختر عرضًا آخر.' : 'This pharmacy is not working at the moment. Please choose another offer.',
             'already_accepted' => $ar ? 'تم قبول عرض آخر على هذا الطلب بالفعل.' : 'Another offer on this request was already accepted.',
             default => $ar ? 'تعذر قبول العرض.' : 'The offer could not be accepted.',
         };

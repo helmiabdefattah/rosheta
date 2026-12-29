@@ -29,16 +29,24 @@
 				</button>
 			</form>
 		@endif
+		@if($requestModel->type === 'medicine' && !$canMutate)
+			<form action="{{ route('client.requests.pharmacy-lab.repeat', $requestModel) }}" method="POST" class="inline">
+				@csrf
+				<button type="submit" class="px-4 py-2 rounded-lg bg-green-600 text-white text-sm hover:bg-green-700">
+					<i class="bi bi-arrow-repeat"></i> {{ $isAr ? 'اطلب مرة أخرى' : 'Order again' }}
+				</button>
+			</form>
+		@endif
 		<a href="{{ route('client.offers.index') }}" class="inline-flex items-center px-4 py-2 rounded-lg bg-primary/10 text-primary text-sm hover:bg-primary/20">
-			{{ $isAr ? 'العروض' : 'Offers' }}
+			{{ $isAr ? 'العروض' : 'Offers' }} ({{ $requestModel->offers->where('status', 'pending')->count() }})
 		</a>
 	</div>
 
 	<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-4">
 		<div class="flex flex-wrap gap-2 items-center">
 			<span class="text-xs text-gray-500">#{{ $requestModel->id }}</span>
-			<span class="px-2 py-1 rounded text-xs font-medium bg-slate-100">{{ $requestModel->type }}</span>
-			<span class="px-2 py-1 rounded text-xs font-medium bg-amber-50 text-amber-900">{{ ucfirst($requestModel->status) }}</span>
+			<span class="px-2 py-1 rounded text-xs font-medium bg-slate-100">{{ ['medicine' => $isAr ? 'أدوية' : 'Medicines', 'test' => $isAr ? 'تحاليل' : 'Tests', 'radiology' => $isAr ? 'أشعة' : 'Radiology'][$requestModel->type] ?? $requestModel->type }}</span>
+			<span class="px-2 py-1 rounded text-xs font-medium bg-amber-50 text-amber-900">{{ $requestModel->status_label }}</span>
 		</div>
 
 		@if($requestModel->note)
@@ -71,7 +79,7 @@
 					@foreach($requestModel->lines as $line)
 						<li>
 							@if($line->item_type === 'medicine' && $line->medicine)
-								{{ $line->medicine->name }} × {{ $line->quantity }} {{ $line->unit }}
+								{{ $line->medicine->name }} × {{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }}
 							@elseif(in_array($line->item_type, ['test', 'radiology'], true) && $line->medicalTest)
 								{{ app()->getLocale() === 'ar' ? ($line->medicalTest->test_name_ar ?? $line->medicalTest->test_name_en) : $line->medicalTest->test_name_en }}
 							@else

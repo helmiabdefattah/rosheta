@@ -22,11 +22,10 @@ class LaboratoryProfileController extends Controller
                 ->with('error', app()->getLocale() === 'ar' ? 'أنت غير مرتبط بأي معمل.' : 'You are not associated with any laboratory.');
         }
 
-        $users = User::all();
         $areas = Area::with('city.governorate')->where('is_active', true)->get();
         $workingHours = $laboratory->workingHours;
 
-        return view('laboratories.profile.edit', compact('laboratory', 'users', 'areas', 'workingHours'));
+        return view('laboratories.profile.edit', compact('laboratory', 'areas', 'workingHours'));
     }
 
     public function update(Request $request, Laboratory $laboratory)
@@ -39,7 +38,6 @@ class LaboratoryProfileController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'user_id' => 'nullable|exists:users,id',
             'phone' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string',
@@ -49,7 +47,6 @@ class LaboratoryProfileController extends Controller
             'license_number' => 'nullable|string|max:255',
             'manager_name' => 'nullable|string|max:255',
             'manager_license' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp,pdf|max:5120',
-            'is_active' => 'boolean',
             'notes' => 'nullable|string',
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'working_hours' => 'nullable|array',

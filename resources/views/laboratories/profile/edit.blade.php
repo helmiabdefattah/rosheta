@@ -154,7 +154,6 @@
     <form action="{{ route('laboratories.profile.update', $laboratory) }}" method="POST" id="laboratory-edit-form" enctype="multipart/form-data">
         @csrf
         @method('PUT')
-        <input type="hidden" name="is_active" value="0" id="is_active_hidden">
 
         <!-- Logo Section -->
         <div class="card">
@@ -194,17 +193,6 @@
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ app()->getLocale() === 'ar' ? 'اسم المعمل' : 'Laboratory Name' }} <span class="text-danger">*</span></label>
                         <input type="text" name="name" class="form-control" value="{{ old('name', $laboratory->name) }}" required>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'المالك' : 'Owner' }}</label>
-                        <select name="user_id" id="user_id" class="form-control select2-owner">
-                            <option value="">{{ app()->getLocale() === 'ar' ? 'اختر المالك' : 'Select Owner' }}</option>
-                            @foreach($users as $user)
-                                <option value="{{ $user->id }}" data-email="{{ $user->email }}" {{ old('user_id', $laboratory->user_id) == $user->id ? 'selected' : '' }}>
-                                    {{ $user->name }} ({{ $user->email }})
-                                </option>
-                            @endforeach
-                        </select>
                     </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ app()->getLocale() === 'ar' ? 'الهاتف' : 'Phone' }}</label>
@@ -344,16 +332,10 @@
             </div>
         </div>
 
-        <!-- Status -->
+        <!-- Notes -->
         <div class="card">
-            <div class="card-header">{{ app()->getLocale() === 'ar' ? 'الحالة' : 'Status' }}</div>
+            <div class="card-header">{{ app()->getLocale() === 'ar' ? 'ملاحظات' : 'Notes' }}</div>
             <div class="card-body">
-                <div class="mb-3">
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" name="is_active" value="1" id="is_active" {{ old('is_active', $laboratory->is_active) ? 'checked' : '' }} style="width: 3rem; height: 1.5rem; cursor: pointer;">
-                        <label class="form-check-label ms-2" for="is_active" style="cursor: pointer;">{{ app()->getLocale() === 'ar' ? 'نشط' : 'Is Active' }}</label>
-                    </div>
-                </div>
                 <div class="mb-3">
                     <label class="form-label">{{ app()->getLocale() === 'ar' ? 'ملاحظات' : 'Notes' }}</label>
                     <textarea name="notes" class="form-control" rows="3">{{ old('notes', $laboratory->notes) }}</textarea>
@@ -374,58 +356,12 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script>
         $(document).ready(function() {
-            // Initialize Select2 for Owner with custom formatting
-            $('#user_id').select2({
-                placeholder: '{{ app()->getLocale() === 'ar' ? 'اختر المالك' : 'Select Owner' }}',
-                allowClear: true,
-                width: '100%',
-                templateResult: formatUser,
-                templateSelection: formatUserSelection,
-                escapeMarkup: function(markup) {
-                    return markup;
-                }
-            });
-            
             // Initialize Select2 for Area
             $('#area_id').select2({
                 placeholder: '{{ app()->getLocale() === 'ar' ? 'اختر المنطقة' : 'Select Area' }}',
                 allowClear: true,
                 width: '100%'
             });
-            
-            // Format user option with name and email
-            function formatUser(user) {
-                if (!user.id) {
-                    return user.text;
-                }
-                var $user = $('<div style="padding: 4px 0;"></div>');
-                var text = user.text;
-                var parts = text.split(' (');
-                if (parts.length === 2) {
-                    var email = parts[1].replace(')', '');
-                    $user.append('<div style="font-weight: 600; color: #1e293b; font-size: 14px;">' + parts[0] + '</div>');
-                    $user.append('<div style="color: #64748b; font-size: 12px; margin-top: 2px;">' + email + '</div>');
-                } else {
-                    $user.text(text);
-                }
-                return $user;
-            }
-            
-            function formatUserSelection(user) {
-                if (!user.id) {
-                    return user.text;
-                }
-                var text = user.text;
-                var parts = text.split(' (');
-                return parts[0] || text;
-            }
-            
-            // Handle checkbox to send 0 when unchecked
-            $('#is_active').on('change', function() {
-                $('#is_active_hidden').prop('disabled', this.checked);
-            });
-            // Set initial state
-            $('#is_active_hidden').prop('disabled', $('#is_active').is(':checked'));
             
             // Handle form submission - let it submit normally
             $('#laboratory-edit-form').on('submit', function(e) {

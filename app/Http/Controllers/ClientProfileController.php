@@ -153,17 +153,13 @@ class ClientProfileController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($client) {
-                // Delete related data
-                $client->addresses()->delete();
-
-                // Note: We keep client requests and orders for record-keeping
-                // but you can uncomment these if you want to delete them too:
-                // $client->requests()->delete();
-
-                // Delete the client account
-                $client->delete();
-            });
+            if (! $client->erase()) {
+                return back()->withErrors([
+                    'error' => app()->getLocale() === 'ar'
+                        ? 'لديك طلب أو زيارة تمريض لم تكتمل بعد. احذف الحساب بعد اكتمالها أو إلغائها.'
+                        : 'You still have an order or a nurse visit in progress. Delete the account once it is finished or cancelled.',
+                ]);
+            }
 
             // Logout the user
             Auth::guard('client')->logout();

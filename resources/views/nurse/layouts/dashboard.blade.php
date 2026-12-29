@@ -462,7 +462,7 @@
 @endif
 
 <!-- Notification Manager -->
-<script src="{{ asset('js/notification-manager.js') }}?v=1.0.2"></script>
+<script src="{{ asset('js/notification-manager.js') }}?v=1.0.3"></script>
 <script>
     // Configure Toastr
     toastr.options = {

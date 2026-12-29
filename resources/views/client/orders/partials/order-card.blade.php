@@ -1,9 +1,5 @@
  @php
-	$statusLabels = [
-		'preparing' => app()->getLocale() === 'ar' ? 'قيد التحضير' : 'Preparing',
-		'delivering' => app()->getLocale() === 'ar' ? 'قيد التوصيل' : 'Delivering',
-		'delivered' => app()->getLocale() === 'ar' ? 'تم التوصيل' : 'Delivered',
-	];
+	$statusLabels = \App\Models\Order::statusLabels();
 	$statusOrder = ['preparing', 'delivering', 'delivered'];
 	$currentStatusIndex = array_search($order->status, $statusOrder);
 	$currentStatusIndex = $currentStatusIndex !== false ? $currentStatusIndex : -1;
@@ -49,11 +45,14 @@
 
 	<!-- Amazon-style Status Timeline -->
 	<div class="mb-4 pb-4 border-b border-gray-200">
+		@if($order->status === 'cancelled')
+			<span class="px-2 py-1 text-xs font-semibold rounded-full {{ $order->status_class }}">{{ $order->status_label }}</span>
+		@else
 		<div class="relative">
 			<!-- Background Line -->
-			<div class="absolute top-5 left-0 right-0 h-0.5 bg-gray-200"></div>
+			<div class="absolute top-5 inset-x-0 h-0.5 bg-gray-200"></div>
 			@if($currentStatusIndex >= 0)
-				<div class="absolute top-5 left-0 h-0.5 bg-primary transition-all" style="width: {{ (($currentStatusIndex + 1) / count($statusOrder)) * 100 }}%"></div>
+				<div class="absolute top-5 start-0 h-0.5 bg-primary transition-all" style="width: {{ (($currentStatusIndex + 1) / count($statusOrder)) * 100 }}%"></div>
 			@endif
 			
 			<!-- Status Steps -->
@@ -81,6 +80,7 @@
 				@endforeach
 			</div>
 		</div>
+		@endif
 	</div>
 
 	<!-- Total Price -->
@@ -102,7 +102,7 @@
 	@endif
 
 	<!-- Review Section -->
-	<div class="pt-4 border-t border-gray-200">
+	<div>
 		@php
 			$existingReview = $order->review ?? null;
 		@endphp
@@ -120,7 +120,7 @@
 					<div class="text-gray-700 mt-1">"{{ $existingReview->comment }}"</div>
 				@endif
 			</div>
-		@else
+		@elseif($order->status === 'delivered')
 			{{-- Review Form --}}
 			<div class="pt-3 mt-3 border-t border-gray-200">
 				<form method="POST" action="{{ route('client.orders.review', $order) }}" class="flex flex-col gap-3">

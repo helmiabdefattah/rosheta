@@ -14,7 +14,7 @@ class ListLaboratories extends ListRecords
     {
         return [
             CreateAction::make()
-                ->url(route('laboratories.create')),
+                ->url(route('admin.laboratories.create')),
         ];
     }
 }

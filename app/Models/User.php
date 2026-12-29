@@ -17,6 +17,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 class User extends Authenticatable implements FilamentUser, HasMedia
 {
+    use Concerns\OwnsDeviceTokens;
     use HasApiTokens, HasFactory, Notifiable, InteractsWithMedia;
 
     /**
@@ -41,6 +42,7 @@ class User extends Authenticatable implements FilamentUser, HasMedia
         'notification_sound',
         'is_active',
         'nav_style',
+        'city_id',
     ];
 
     /**
@@ -64,6 +66,8 @@ class User extends Authenticatable implements FilamentUser, HasMedia
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'is_admin' => 'boolean',
+            'is_delivery' => 'boolean',
         ];
     }
 
@@ -191,13 +195,22 @@ class User extends Authenticatable implements FilamentUser, HasMedia
         return $this->email === 'test@example.com';
     }
 
-    public function getIsAdminAttribute(): bool
+    /**
+     * Platform admin: flagged as one (users.is_admin, never mass assignable) and
+     * not working for any provider.
+     */
+    public function getIsAdminAttribute($value): bool
     {
-        return $this->laboratory_id === null
+        return (bool) $value
+            && ! $this->is_delivery
+            && $this->laboratory_id === null
             && $this->pharmacy_id === null
+            && $this->nurse_id === null
             && $this->charitable_organization_id === null
-            && !$this->nurse()->exists()
-            && !$this->doctor()->exists();
+            && $this->doctor_id === null
+            && ! $this->nurse()->exists()
+            && ! $this->doctor()->exists()
+            && ! $this->managedClinic()->exists();
     }
 
     public function registerMediaCollections(): void

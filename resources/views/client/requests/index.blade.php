@@ -113,7 +113,7 @@
 							@if($kind === 'clinic' && $visitTypeLabel)
 								<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-cyan-50 text-cyan-900 border border-cyan-200/80">{{ $visitTypeLabel }}</span>
 							@endif
-							<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold {{ $statusClass }}">{{ ucfirst(str_replace('_', ' ', $m->status)) }}</span>
+							<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold {{ $statusClass }}">{{ $m->status_label ?? ucfirst(str_replace('_', ' ', $m->status)) }}</span>
 						</div>
 						<p class="text-xs text-gray-500 flex items-center gap-1.5">
 							<i class="bi bi-clock"></i>
@@ -147,6 +147,19 @@
 							<i class="bi bi-eye text-base"></i>
 							{{ $isAr ? 'عرض' : 'View' }}
 						</a>
+						@if($m->pending_offers_count)
+							<a href="{{ route('client.offers.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-bold rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors">
+								{{ $isAr ? 'العروض' : 'Offers' }} ({{ $m->pending_offers_count }})
+							</a>
+						@endif
+						@if($m->type === 'medicine' && !$canMutate)
+							<form action="{{ route('client.requests.pharmacy-lab.repeat', $m) }}" method="POST" class="inline">
+								@csrf
+								<button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-800 hover:bg-slate-200 transition-colors">
+									<i class="bi bi-arrow-repeat text-base"></i> {{ $isAr ? 'اطلب مرة أخرى' : 'Order again' }}
+								</button>
+							</form>
+						@endif
 						@if($canMutate)
 							<a href="{{ route('client.requests.pharmacy-lab.edit', $m) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg bg-primary text-white hover:opacity-90 transition-opacity">
 								<i class="bi bi-pencil text-base"></i>

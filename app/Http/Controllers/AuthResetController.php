@@ -8,6 +8,7 @@ use App\Models\PasswordResetCode;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Password reset for patients (API): request a 6-digit code (emailed), check
@@ -87,8 +88,17 @@ class AuthResetController extends Controller
 
     private function validCode(string $phone, string $code): bool
     {
+        // Six digits are guessable: five wrong tries per phone, then wait.
+        $key = 'password-code:'.$phone;
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return false;
+        }
         $record = PasswordResetCode::where('phone', $phone)->where('code', $code)->first();
+        $valid = $record && Carbon::now()->lessThanOrEqualTo($record->expires_at);
+        if (! $valid) {
+            RateLimiter::hit($key, 600);
+        }
 
-        return $record && Carbon::now()->lessThanOrEqualTo($record->expires_at);
+        return $valid;
     }
 }

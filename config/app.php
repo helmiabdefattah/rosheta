@@ -83,6 +83,9 @@ return [
     |--------------------------------------------------------------------------
     */
 
+    // Medicine requests untouched for this many days close by themselves.
+    'request_expiry_days' => (int) env('REQUEST_EXPIRY_DAYS', 14),
+
     'aliases' => [
 
         'App' => Illuminate\Support\Facades\App::class,

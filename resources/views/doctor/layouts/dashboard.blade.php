@@ -196,7 +196,7 @@ try {
 </script>
 <script src="{{ asset('js/fcm-token-manager.js') }}?v=1.0.4"></script>
 @endif
-<script src="{{ asset('js/notification-manager.js') }}?v=1.0.2"></script>
+<script src="{{ asset('js/notification-manager.js') }}?v=1.0.3"></script>
 @stack('scripts')
 </body>
 </html>

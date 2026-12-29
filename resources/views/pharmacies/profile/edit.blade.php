@@ -164,7 +164,6 @@
     <form action="{{ route('pharmacies.profile.update', $pharmacy) }}" method="POST" id="pharmacy-edit-form" enctype="multipart/form-data">
         @csrf
         @method('PUT')
-        <input type="hidden" name="is_active" value="0" id="is_active_hidden">
 
         <!-- Basic Information -->
         <div class="card">
@@ -174,17 +173,6 @@
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ app()->getLocale() === 'ar' ? 'اسم الصيدلية' : 'Pharmacy Name' }} <span class="text-danger">*</span></label>
                         <input type="text" name="name" class="form-control" value="{{ old('name', $pharmacy->name) }}" required>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'المالك' : 'Owner' }}</label>
-                        <select name="user_id" id="user_id" class="form-control select2-owner">
-                            <option value="">{{ app()->getLocale() === 'ar' ? 'اختر المالك' : 'Select Owner' }}</option>
-                            @foreach($users as $user)
-                                <option value="{{ $user->id }}" data-email="{{ $user->email }}" {{ old('user_id', $pharmacy->user_id) == $user->id ? 'selected' : '' }}>
-                                    {{ $user->name }} ({{ $user->email }})
-                                </option>
-                            @endforeach
-                        </select>
                     </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ app()->getLocale() === 'ar' ? 'الهاتف' : 'Phone' }}</label>
@@ -282,19 +270,6 @@
             </div>
         </div>
 
-        <!-- Status -->
-        <div class="card">
-            <div class="card-header">{{ app()->getLocale() === 'ar' ? 'الحالة' : 'Status' }}</div>
-            <div class="card-body">
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', $pharmacy->is_active) ? 'checked' : '' }}>
-                    <label class="form-check-label" for="is_active">
-                        {{ app()->getLocale() === 'ar' ? 'نشط' : 'Active' }}
-                    </label>
-                </div>
-            </div>
-        </div>
-
         <!-- Notes -->
         <div class="card">
             <div class="card-header">{{ app()->getLocale() === 'ar' ? 'ملاحظات' : 'Notes' }}</div>
@@ -328,11 +303,6 @@
         $('.select2-owner, .select2-area').select2({
             theme: 'bootstrap-5',
             width: '100%'
-        });
-
-        // Handle is_active checkbox
-        $('#is_active').on('change', function() {
-            $('#is_active_hidden').val(this.checked ? '0' : '0');
         });
 
         // Initialize Leaflet Map

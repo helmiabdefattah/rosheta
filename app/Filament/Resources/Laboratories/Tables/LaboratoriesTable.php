@@ -113,7 +113,7 @@ class LaboratoriesTable
             ])
             ->recordActions([
                 EditAction::make()
-                    ->url(fn ($record) => route('laboratories.edit', $record)),
+                    ->url(fn ($record) => route('admin.laboratories.edit', $record)),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
