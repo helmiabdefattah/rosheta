@@ -38,7 +38,7 @@
 </div>
 
 {{-- Filters --}}
-<form method="GET" class="card p-4 mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 items-end">
+<form method="GET" class="card p-4 mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
     <div>
         <label class="block text-xs text-slate-500 mb-1">{{ __('app.expenses.f.from') }}</label>
         <input type="date" name="from" value="{{ $from }}" class="w-full rounded-lg border px-3 py-2">
