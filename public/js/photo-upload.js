@@ -125,6 +125,51 @@
         input.addEventListener('change', () => {
             if (!notifying) queue(Array.from(input.files));
         });
+        const view = box.querySelector('[data-camera-view]');
+        const video = view.querySelector('video');
+        const shoot = view.querySelector('[data-shoot]');
+        let stream = null;
+
+        async function openCamera() {
+            showError('');
+            view.showModal();
+            try {
+                const opened = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment', width: { ideal: 2560 }, height: { ideal: 1440 } },
+                });
+                if (!view.open) return opened.getTracks().forEach((t) => t.stop()); // cancelled while asking
+                stream = opened;
+                video.srcObject = stream;
+            } catch (e) {
+                view.close();
+                showError(e.name === 'NotAllowedError' ? box.dataset.cameraBlocked : box.dataset.noCamera);
+            }
+        }
+
+        video.addEventListener('playing', () => { shoot.disabled = false; });
+        view.querySelector('[data-cancel]').addEventListener('click', () => view.close());
+        view.addEventListener('close', () => { // also Esc and the phone's back gesture
+            stream?.getTracks().forEach((t) => t.stop());
+            stream = video.srcObject = null;
+            shoot.disabled = true;
+        });
+        shoot.addEventListener('click', () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            view.close();
+            canvas.toBlob((blob) => {
+                if (blob) queue([new File([blob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' })]);
+            }, 'image/jpeg', 0.9);
+        });
+        camera.addEventListener('click', (e) => {
+            const canOpen = navigator.mediaDevices?.getUserMedia && view.showModal;
+            if (!canOpen && matchMedia('(pointer: coarse)').matches) return; // old phone: its own camera
+            e.preventDefault();
+            if (canOpen) openCamera();
+            else showError(box.dataset.noCamera);
+        });
         camera.addEventListener('change', () => {
             const picked = Array.from(camera.files);
             camera.value = '';
