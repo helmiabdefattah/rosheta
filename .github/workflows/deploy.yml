@@ -1,0 +1,61 @@
+name: Test and deploy
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - name: Prepare the test database
+        run: |
+          sudo systemctl start mysql
+          export MYSQL_PWD=root
+          mysql -h127.0.0.1 -uroot -e 'CREATE DATABASE rosheta_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          mysql -h127.0.0.1 -uroot rosheta_testing < tests/schema.sql
+          cp .env.example .env
+          php artisan key:generate
+          DB_CONNECTION=mysql DB_DATABASE=rosheta_testing TELESCOPE_ENABLED=false php artisan migrate --force
+      - run: php artisan test
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - name: Deploy
+        env:
+          SITE_USER: ${{ github.ref_name == 'main' && 'mostashfaon' || 'mostashfaon-dev' }}
+          SSH_KEY: ${{ github.ref_name == 'main' && secrets.PROD_SSH_KEY || secrets.DEV_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SERVER: ${{ secrets.DEPLOY_HOST }}
+          FETCH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          printf '%s\n' "$FETCH_TOKEN" | ssh -i "$RUNNER_TEMP/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" \
+            -o ServerAliveInterval=15 "$SITE_USER@$SERVER" "$GITHUB_SHA"
