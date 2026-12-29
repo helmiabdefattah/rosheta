@@ -78,3 +78,6 @@ coverage/
 *.mkv
 *.ppt
 *.pptx
+
+# Database dumps hold real patient data
+/db*.sql
