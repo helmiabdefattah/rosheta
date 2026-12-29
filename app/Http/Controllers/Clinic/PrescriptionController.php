@@ -121,6 +121,9 @@ class PrescriptionController extends Controller
             'margin_right' => 0,
             'margin_top' => 0,
             'margin_bottom' => 0,
+            'margin_footer' => 0,
+            // Keeps the text clear of the page footer, whatever its height.
+            'setAutoBottomMargin' => 'stretch',
             'directionality' => $isAr ? 'rtl' : 'ltr',
         ]);
         $mpdf->autoScriptToLang = true;
