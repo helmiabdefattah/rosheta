@@ -290,6 +290,19 @@ class PharmacyOrderCycleTest extends TestCase
             ->assertSee(route('pharmacies.orders.index'), false); // the pharmacy layout's menu, not the admin one
     }
 
+    public function test_the_offer_form_is_fully_arabic_for_an_arabic_pharmacy(): void
+    {
+        [, $staff] = $this->makePharmacy();
+        [$client, $address] = $this->makePatient();
+        $request = $this->makeRequest($client, $address, $this->makeMedicine());
+
+        $this->actingAs($staff)->withSession(['locale' => 'ar'])->get(route('offers.create', $request->id))->assertOk()
+            ->assertSee('<th>صيغة الدواء</th>', false)
+            ->assertSee('<td>علبة</td>', false)
+            ->assertDontSee('<th>Medicine</th>', false)
+            ->assertDontSee('Add to Offer');
+    }
+
     public function test_medicine_search_finds_any_medicine_by_name_arabic_or_ingredient(): void
     {
         \App\Models\Medicine::create(['name' => 'Zzlastinalphabet 10mg 30 tabs', 'arabic' => 'زززلاست', 'active_ingredient' => 'testoxetine', 'price' => 99]);

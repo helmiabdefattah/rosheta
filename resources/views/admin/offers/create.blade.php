@@ -833,19 +833,19 @@
                                 <thead class="table-light">
                                 @if(in_array($clientRequest->type, ['test', 'radiology']))
                                     <tr>
-                                        <th>Test Name (EN)</th>
-                                        <th>Test Name (AR)</th>
-                                        <th>Description</th>
-                                        <th>Conditions</th>
-                                        <th>Action</th>
+                                        <th>{{ app()->getLocale() === 'ar' ? 'اسم التحليل (إنجليزي)' : 'Test Name (EN)' }}</th>
+                                        <th>{{ app()->getLocale() === 'ar' ? 'اسم التحليل (عربي)' : 'Test Name (AR)' }}</th>
+                                        <th>{{ app()->getLocale() === 'ar' ? 'الوصف' : 'Description' }}</th>
+                                        <th>{{ app()->getLocale() === 'ar' ? 'الشروط' : 'Conditions' }}</th>
+                                        <th>{{ app()->getLocale() === 'ar' ? 'الإجراءات' : 'Action' }}</th>
                                     </tr>
                                 @else
                                     <tr>
-                                        <th>Medicine</th>
-                                        <th>Dosage Form</th>
-                                        <th>Quantity</th>
-                                        <th>Unit</th>
-                                        <th>Action</th>
+                                        <th>{{ app()->getLocale() === 'ar' ? 'الدواء' : 'Medicine' }}</th>
+                                        <th>{{ app()->getLocale() === 'ar' ? 'صيغة الدواء' : 'Dosage Form' }}</th>
+                                        <th>{{ app()->getLocale() === 'ar' ? 'الكمية' : 'Quantity' }}</th>
+                                        <th>{{ app()->getLocale() === 'ar' ? 'الوحدة' : 'Unit' }}</th>
+                                        <th>{{ app()->getLocale() === 'ar' ? 'الإجراءات' : 'Action' }}</th>
                                     </tr>
                                 @endif
                                 </thead>
@@ -872,7 +872,7 @@
                                             <td>{{ $line->medicine->name ?? 'N/A' }}</td>
                                             <td>{{ $line->medicine->dosage_form ?? 'N/A' }}</td>
                                             <td>{{ $line->quantity }}</td>
-                                            <td>{{ $line->unit }}</td>
+                                            <td>{{ \App\Models\OrderLine::unitLabel($line->unit) }}</td>
                                             <td>
                                                 <button type="button" class="btn btn-sm btn-primary add-line-btn"
                                                         data-type="medicine"
@@ -882,7 +882,7 @@
                                                         data-quantity="{{ $line->quantity }}"
                                                         data-unit="{{ $line->unit }}"
                                                         data-old-price="{{ $line->medicine->price ?? 0 }}">
-                                                    Add to Offer
+                                                    {{ app()->getLocale() === 'ar' ? 'إضافة إلى العرض' : 'Add to Offer' }}
                                                 </button>
                                             </td>
                                         </tr>

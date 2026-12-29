@@ -58,5 +58,8 @@ php artisan test tests/Feature/Pharmacy   # one folder
   expiry, never showing the code in production, and the password reset that
   now requires its code.
 
+- `browser/order-cycle.cjs` — the same cycle clicked through in a real browser against
+  the dev site. Not part of `php artisan test`; see the top of the file.
+
 Test data is built in `tests/Concerns/BuildsPharmacyWorld.php` rather than with
 the model factories, which have drifted from the live schema.

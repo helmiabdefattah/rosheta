@@ -138,7 +138,7 @@
         {{-- Closed state is rendered per-direction so the drawer is already off-screen
              at first paint; fixing it from JS at the end of <body> flashed the dark
              panel until the CDN scripts above finished loading. --}}
-        <aside id="sidebar" class="fixed lg:static inset-y-0 z-50 w-64 bg-sidebar text-white flex flex-col shadow-2xl sidebar-transition {{ app()->getLocale() === 'ar' ? 'sidebar-closed-rtl' : 'sidebar-closed-ltr' }} lg:translate-x-0 h-full">
+        <aside id="sidebar" class="fixed lg:static inset-y-0 z-50 w-64 bg-sidebar text-white flex flex-col lg:shadow-2xl sidebar-transition {{ app()->getLocale() === 'ar' ? 'sidebar-closed-rtl' : 'sidebar-closed-ltr' }} lg:translate-x-0 h-full">
 
             <div class="h-16 flex items-center px-6 border-b border-slate-800/50">
                 <a href="{{ route('client.dashboard') }}" class="flex items-center gap-3">
@@ -446,7 +446,7 @@
                     </div>
                 </div>
             </header>
-            <main class="flex-1 overflow-y-auto overflow-x-auto p-4 pt-[calc(3.25rem+env(safe-area-inset-top,0px))] lg:pt-8 lg:p-8 main-content-scroll max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
+            <main class="flex-1 overflow-y-auto overflow-x-auto p-4 pt-[calc(4rem+env(safe-area-inset-top,0px))] lg:pt-8 lg:p-8 main-content-scroll max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
                 @if(session('success'))
                     <div class="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
                         <div class="flex">
