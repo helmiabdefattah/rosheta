@@ -25,7 +25,7 @@ touch "$log"; chmod 600 "$log"
 
 # GitHub's logs can be public and errors can contain patient data: only step names go there.
 exec 3>&1 >>"$log" 2>&1
-step() { echo "[$(date '+%F %T')] $*" | tee /dev/fd/3 || true; } # a dropped connection must not fail the deploy
+step() { local m="[$(date '+%F %T')] $*"; echo "$m"; echo "$m" >&3 || true; } # a dropped connection must not fail the deploy
 
 exec 9>"$HOME/.deploy.lock"
 flock -w 900 9 || { step "Another deploy is still running"; exit 1; }
