@@ -42,6 +42,11 @@
         ],
     ];
 
+    // No sign-up link for a kind of provider an administrator has hidden.
+    foreach (['pharmacy' => ['pharmacy'], 'lab' => ['laboratory', 'radiology'], 'doctor' => ['doctor'], 'nurse' => ['nurse']] as $key => $types) {
+        $roles[$key]['register'] = array_values(array_filter($roles[$key]['register'], fn ($i) => ! \App\Support\ServiceAvailability::isHidden($types[$i]), ARRAY_FILTER_USE_KEY));
+    }
+
     $initialRole = array_key_exists((string) request('as'), $roles) ? request('as') : (old('role') ?: 'patient');
     if (! array_key_exists($initialRole, $roles)) {
         $initialRole = 'patient';
@@ -176,7 +181,7 @@
             <div class="mt-6 pt-5 border-t border-slate-100 text-center text-sm text-gray-600 space-y-2">
                 @foreach ($roles as $key => $role)
                     <div class="{{ $key === $initialRole ? '' : 'hidden' }}" data-role-show="{{ $key }}">
-                        {{ $t('جديد هنا؟', 'New here?') }}
+                        @if ($role['register']){{ $t('جديد هنا؟', 'New here?') }}@endif
                         @foreach ($role['register'] as [$href, $text])
                             <a href="{{ $href }}" class="font-bold text-sky-600 hover:text-sky-500 underline decoration-sky-100 underline-offset-4 decoration-2 hover:decoration-sky-500">{{ $text }}</a>@if (! $loop->last) · @endif
                         @endforeach

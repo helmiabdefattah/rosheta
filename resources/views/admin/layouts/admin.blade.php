@@ -291,6 +291,13 @@
                     <span>{{ app()->getLocale() === 'ar' ? 'إعدادات العروض' : 'Offer Settings' }}</span>
                 </a>
 
+                <a href="{{ route('admin.service-settings.edit') }}" class="nav-item {{ request()->routeIs('admin.service-settings.*') ? 'active' : '' }}">
+                    <svg class="w-5 h-5 me-3 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/>
+                    </svg>
+                    <span>{{ app()->getLocale() === 'ar' ? 'حالة الخدمات' : 'Services' }}</span>
+                </a>
+
                 <a href="{{ route('admin.demo-invite.edit') }}" class="nav-item {{ request()->routeIs('admin.demo-invite.*') ? 'active' : '' }}">
                     <svg class="w-5 h-5 me-3 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>

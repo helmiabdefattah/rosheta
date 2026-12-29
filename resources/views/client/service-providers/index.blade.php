@@ -82,21 +82,9 @@
                             </label>
                             <select name="provider_type" id="provider_type" class="w-full border rounded-md p-2" required>
                                 <option value="">{{ app()->getLocale() === 'ar' ? 'اختر النوع' : 'Select Type' }}</option>
-                                <option value="radiology_lab" @selected(request('provider_type') === 'radiology_lab')>
-                                    {{ app()->getLocale() === 'ar' ? 'معمل أشعة' : 'Radiology lab' }}
-                                </option>
-                                <option value="test_lab" @selected(request('provider_type') === 'test_lab')>
-                                    {{ app()->getLocale() === 'ar' ? 'معمل تحاليل' : 'Test lab' }}
-                                </option>
-                                <option value="pharmacy" @selected(request('provider_type') === 'pharmacy')>
-                                    {{ app()->getLocale() === 'ar' ? 'صيدلية' : 'Pharmacy' }}
-                                </option>
-                                <option value="nursing" @selected(request('provider_type') === 'nursing')>
-                                    {{ app()->getLocale() === 'ar' ? 'تمريض منزلي' : 'Home nursing' }}
-                                </option>
-                                <option value="charity" @selected(request('provider_type') === 'charity')>
-                                    {{ app()->getLocale() === 'ar' ? 'منظمة خيرية' : 'Charitable Organization' }}
-                                </option>
+                                @foreach($searchTypes as $type)
+                                	<option value="{{ $type }}" @selected(request('provider_type') === $type)>{{ \App\Support\ServiceAvailability::label($type) }}</option>
+                                @endforeach
                             </select>
                         </div>
 

@@ -16,7 +16,7 @@
 
 @section('content')
 	<div class="flex justify-end mb-4">
-		<a href="{{ route('client.nurse-requests.create') }}" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">{{ __('New Request') }}</a>
+		<x-service-link service="nursing" :href="route('client.nurse-requests.create')" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">{{ __('New Request') }}</x-service-link>
 	</div>
 
 	@forelse($requests as $r)
@@ -65,7 +65,7 @@
 				</div>
 				<div class="flex flex-wrap gap-2">
 					<a href="{{ route('client.nurse-requests.edit', $r) }}" class="px-3 py-1 text-sm bg-blue-600 text-white rounded">{{ __('Edit') }}</a>
-{{--					<a href="{{ route('client.nurse-requests.create') }}" class="px-3 py-1 text-sm bg-green-600 text-white rounded">{{ __('Create') }}</a>--}}
+{{--					<x-service-link service="nursing" :href="route('client.nurse-requests.create')" class="px-3 py-1 text-sm bg-green-600 text-white rounded">{{ __('Create') }}</x-service-link>--}}
 					<a href="{{ route('client.nurse-requests.show', $r) }}" class="px-3 py-1 text-sm bg-slate-200 text-slate-800 rounded">{{ __('View') }}</a>
 				</div>
 			</div>

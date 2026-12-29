@@ -16,7 +16,8 @@ class ClientLaboratoryController extends Controller
     public function index(Request $request)
     {
         $query = Laboratory::with(['area.city.governorate'])
-            ->where('is_active', true);
+            ->where('is_active', true)
+            ->whereIn('type', \App\Support\ServiceAvailability::activeLabTypes());
 
         // Filter by type
         if ($request->filled('type')) {

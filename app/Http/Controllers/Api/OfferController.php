@@ -116,7 +116,7 @@ class OfferController extends Controller
 
     public function medicalTestOffersList()
     {
-        $offers = MedicalTestOffer::with(['laboratory', 'medicalTest'])
+        $offers = MedicalTestOffer::with(['laboratory', 'medicalTest'])->whereHas('laboratory', fn ($q) => $q->whereIn('type', \App\Support\ServiceAvailability::activeLabTypes()))
             ->get()
             ->map(function ($offer) {
 
@@ -161,7 +161,7 @@ class OfferController extends Controller
 
         if ($labName) {
             // Find specific lab by name (exact match or similar)
-            $lab = Laboratory::with(['area', 'user'])
+            $lab = Laboratory::with(['area', 'user'])->whereIn('type', \App\Support\ServiceAvailability::activeLabTypes())
                 ->where('is_active', true)
                 ->where('name', 'LIKE', '%' . $labName . '%')
                 ->first();
@@ -199,7 +199,7 @@ class OfferController extends Controller
         }
 
         // Original logic for all labs
-        $labs = Laboratory::with(['area', 'user'])
+        $labs = Laboratory::with(['area', 'user'])->whereIn('type', \App\Support\ServiceAvailability::activeLabTypes())
             ->where('is_active', true)
             ->get()
             ->map(function ($lab) {

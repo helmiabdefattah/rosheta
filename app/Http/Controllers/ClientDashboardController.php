@@ -14,6 +14,7 @@ use App\Models\Governorate;
 use App\Models\City;
 use App\Models\Area;
 use App\Models\Nurse;
+use App\Support\ServiceAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -83,6 +84,7 @@ class ClientDashboardController extends Controller
         $cityId = request('city_id');
         $areaId = request('area_id');
         $providerType = request('provider_type');
+        $searchTypes = array_values(array_filter(array_keys(ServiceAvailability::SERVICES), ServiceAvailability::isActive(...)));
 
         // Process search when the filter form is submitted. provider_type is no
         // longer mandatory: an empty value (or "all") searches every type at
@@ -101,25 +103,30 @@ class ClientDashboardController extends Controller
                 $markers = array_merge($markers, $bundle['markers']);
             };
 
-            if ($type === 'all') {
+            // Services an administrator closed are neither searched nor listed.
+            $wanted = array_intersect($searchTypes, match ($type) {
+                'all' => $searchTypes,
+                'laboratory' => ['test_lab', 'radiology_lab'],
+                default => [$type],
+            });
+
+            if (in_array('doctor', $wanted, true)) {
                 $absorb($this->queryDoctors($governorateId, $cityId, $areaId));
+            }
+            if (in_array('medical_center', $wanted, true)) {
                 $absorb($this->queryMedicalCenters($governorateId, $cityId, $areaId));
-                $absorb($this->queryLaboratories('laboratory', $governorateId, $cityId, $areaId));
+            }
+            if ($labs = array_values(array_intersect($wanted, ['test_lab', 'radiology_lab']))) {
+                $absorb($this->queryLaboratories(count($labs) === 2 ? 'laboratory' : $labs[0], $governorateId, $cityId, $areaId));
+            }
+            if (in_array('pharmacy', $wanted, true)) {
                 $absorb($this->queryPharmacies($governorateId, $cityId, $areaId));
+            }
+            if (in_array('nursing', $wanted, true)) {
                 $absorb($this->queryNursing($governorateId, $cityId, $areaId));
+            }
+            if (in_array('charity', $wanted, true)) {
                 $absorb($this->queryCharity($governorateId, $cityId, $areaId));
-            } elseif ($type === 'doctor') {
-                $absorb($this->queryDoctors($governorateId, $cityId, $areaId));
-            } elseif ($type === 'medical_center') {
-                $absorb($this->queryMedicalCenters($governorateId, $cityId, $areaId));
-            } elseif (in_array($type, ['radiology_lab', 'test_lab', 'laboratory'], true)) {
-                $absorb($this->queryLaboratories($type, $governorateId, $cityId, $areaId));
-            } elseif ($type === 'nursing') {
-                $absorb($this->queryNursing($governorateId, $cityId, $areaId));
-            } elseif ($type === 'charity') {
-                $absorb($this->queryCharity($governorateId, $cityId, $areaId));
-            } else {
-                $absorb($this->queryPharmacies($governorateId, $cityId, $areaId));
             }
 
             $cities = City::where('is_active', true)
@@ -172,6 +179,7 @@ class ClientDashboardController extends Controller
             'cityId',
             'areaId',
             'providerType',
+            'searchTypes',
             'clinicAppointments'
         ));
     }
@@ -375,6 +383,7 @@ class ClientDashboardController extends Controller
                 $qq->where('test_name_ar', 'like', '%'.$q.'%')
                     ->orWhere('test_name_en', 'like', '%'.$q.'%');
             })
+            ->whereIn('type', ServiceAvailability::activeLabTypes())
             ->orderBy('test_name_en')
             ->limit(20)
             ->get(['id', 'test_name_ar', 'test_name_en', 'type'])
@@ -408,6 +417,7 @@ class ClientDashboardController extends Controller
         $data = Laboratory::query()
             ->where('is_active', true)
             ->where('name', 'like', '%'.$q.'%')
+            ->whereIn('type', ServiceAvailability::activeLabTypes())
             ->orderBy('name')
             ->limit(15)
             ->get(['id', 'name'])

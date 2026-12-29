@@ -25,6 +25,9 @@ Route::post('/auth/phone/verify', [\App\Http\Controllers\Api\PhoneAuthController
 // Public endpoints for areas and cities
 Route::get('/areas', [AreaController::class, 'index']);
 Route::get('/cities', [CityController::class, 'index']);
+// Which services are active, coming_soon or hidden, for the app's home screen.
+Route::get('/services', fn () => response()->json(['data' => collect(\App\Support\ServiceAvailability::SERVICES)
+    ->map(fn ($names, $service) => $names + ['status' => \App\Support\ServiceAvailability::status($service)])]));
 // Medicine type-ahead (patient request form, app). Searches the English and
 // Arabic trade names and the active ingredient. (It used to query a
 // `generic_name` column that does not exist, so every search failed with 500.)
@@ -73,11 +76,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Patient (client) API only
     Route::middleware('client.api')->group(function () {
         Route::get('/client-requests', [ClientRequestController::class, 'index']);
-        Route::post('/client-requests', [ClientRequestController::class, 'store']);
+        Route::post('/client-requests', [ClientRequestController::class, 'store'])->middleware('service:pharmacy');
         Route::get('/offers/list', [OfferController::class, 'offersList']);
         Route::get('/offers/confirmed', [OfferController::class, 'confirmedTestOffersList']);
         Route::post('/offers/action', [OrderController::class, 'handleOffer']);
-        Route::post('/offers/direct', [OfferController::class, 'createDirectOffer']);
+        Route::post('/offers/direct', [OfferController::class, 'createDirectOffer'])->middleware('service:test_lab');
         Route::get('/orders/{orderId}/track', [OrderController::class, 'trackOrder']);
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel']);
         Route::get('/client-orders', [OfferController::class, 'clientOrders']);
@@ -85,7 +88,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/medicines', [ClientRequestController::class, 'medicineList']);
         Route::get('/medical-tests', [ClientRequestController::class, 'testsList']);
         Route::get('/radiology-tests', [ClientRequestController::class, 'radiologyList']);
-        Route::post('/medical-test-requests', [ClientRequestController::class, 'test_requests']);
+        Route::post('/medical-test-requests', [ClientRequestController::class, 'test_requests'])->middleware('service');
         Route::get('/medical-test-offers', [OfferController::class, 'medicalTestOffersList']);
         Route::get('/labs', [OfferController::class, 'labList']);
 
