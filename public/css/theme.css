@@ -24,7 +24,7 @@
     --theme-accent-soft: rgba(13, 148, 136, 0.12);
     --theme-ink: #0f172a;           /* Slate 900 — headings */
     --theme-muted: #64748b;         /* Slate 500 — secondary text */
-    --theme-border: rgba(15, 23, 42, 0.08);
+    --theme-border: rgba(15, 118, 110, 0.12);
     /* Layered card shadow — clear, soft depth rather than a hard drop. */
     --theme-card-shadow: 0 1px 2px rgba(16, 24, 40, 0.05),
                          0 6px 16px rgba(16, 24, 40, 0.08);
@@ -34,6 +34,14 @@
     /* Max readable width for dashboard content; on wide monitors the columns
        stop stretching edge-to-edge and centre instead. */
     --theme-content-max: 1440px;
+    /* One page background for every user: a faint medical cross pattern over a
+       light teal wash. Pure CSS, so it is sharp and instant on any screen. */
+    --theme-page-color: #eef7f7;
+    --theme-page-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%230d9488' fill-opacity='.035'%3E%3Cpath d='M26 14h8v12h12v8H34v12h-8V34H14v-8h12z'/%3E%3Cpath d='M88 78h6v9h9v6h-9v9h-6v-9h-9v-6h9z'/%3E%3C/svg%3E"),
+        radial-gradient(60rem 40rem at 100% 0%, rgba(45, 212, 191, 0.20), transparent 70%),
+        radial-gradient(60rem 40rem at 0% 100%, rgba(56, 189, 248, 0.18), transparent 70%),
+        linear-gradient(180deg, #f4fbfb 0%, #e8f1f6 100%);
 }
 
 /* ------------------------------------------------------------------ *
@@ -78,21 +86,23 @@ summary:focus-visible,
 
 /* ------------------------------------------------------------------ *
  *  Page background
- *  A soft, cool vertical wash replaces the flat grey. Painted on <body>
- *  and fixed so it stays put while the panels scroll. The flat content
- *  columns are made transparent (background-COLOR only, never the
- *  shorthand) so the wash shows through while any background IMAGE a
- *  layout sets — e.g. the client dashboard's hero texture — is kept.
+ *  Painted on <body> and fixed so it stays put while the panels scroll.
+ *  The flat content columns are made transparent so it shows through.
+ *  from-indigo-50 is the sign-in and sign-up pages' <body> class.
  * ------------------------------------------------------------------ */
+body.bg-gray-50,
 body.bg-gray-100,
-body.bg-slate-100 {
-    background-color: #e6ecf5;
-    background-image: linear-gradient(180deg, #eef3fa 0%, #dde5f1 100%);
+body.bg-slate-50,
+body.bg-slate-100,
+body.from-indigo-50 {
+    background-color: var(--theme-page-color);
+    background-image: var(--theme-page-image);
     background-attachment: fixed;
 }
 
-body.bg-gray-100 .flex-1,
-body.bg-slate-100 .flex-1,
+/* Only the layout columns: a plain .flex-1 is often a coloured button. */
+body.bg-gray-100 .flex-1.flex-col,
+body.bg-slate-100 .flex-1.flex-col,
 body.bg-gray-100 main,
 body.bg-slate-100 main {
     background-color: transparent;
@@ -138,7 +148,12 @@ main .bg-white.rounded-lg.shadow-lg,
 }
 
 main .bg-white.rounded-xl,
-main .bg-white.rounded-2xl {
+main .bg-white.rounded-2xl,
+main .bg-white.rounded-lg.shadow,
+main .bg-white.rounded-lg.shadow-sm,
+main .bg-white.rounded-lg.shadow-md,
+main .bg-white.rounded-lg.shadow-lg,
+.card {
     border-radius: var(--theme-radius);
 }
 
@@ -210,9 +225,25 @@ body.bg-slate-100 main table tbody td {
 
 /* ------------------------------------------------------------------ *
  *  Form controls
- *  A consistent, slightly softer focus ring in the product accent across
- *  text inputs, selects and textareas in the dashboards.
+ *  The same corners and focus ring for text inputs, selects and textareas
+ *  in the dashboards.
  * ------------------------------------------------------------------ */
+body.bg-gray-100 main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+body.bg-gray-100 main select,
+body.bg-gray-100 main textarea,
+body.bg-gray-100 main .select2-container--default .select2-selection--single {
+    border-radius: 0.75rem;
+}
+
+/* iPhones zoom the page when a focused field's text is under 16px. */
+@media (max-width: 640px) {
+    body.bg-gray-100 main input:not([type="checkbox"]):not([type="radio"]),
+    body.bg-gray-100 main select,
+    body.bg-gray-100 main textarea {
+        font-size: 1rem;
+    }
+}
+
 body.bg-gray-100 main input:focus,
 body.bg-gray-100 main select:focus,
 body.bg-gray-100 main textarea:focus,
@@ -248,6 +279,12 @@ body.bg-gray-100 button:disabled,
 body.bg-slate-100 button:disabled {
     opacity: 0.55;
     cursor: not-allowed;
+}
+
+/* Solid coloured buttons get the same corners and a soft depth. */
+body.bg-gray-100 main .rounded-lg.text-white:is(button, a) {
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12), 0 4px 10px rgba(15, 23, 42, 0.10);
 }
 
 /* Rounded-full status pills / badges get a faint hairline so light tints
@@ -350,11 +387,6 @@ body::-webkit-scrollbar-thumb:hover {
  *  Give their white feature/content cards the same soft depth and a
  *  gentle hover, keeping the landing design but making it feel richer.
  * ------------------------------------------------------------------ */
-body.bg-slate-50 {
-    background-image: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
-    background-attachment: fixed;
-}
-
 body.bg-slate-50 .bg-white.rounded-xl,
 body.bg-slate-50 .bg-white.rounded-2xl,
 body.bg-slate-50 .bg-white.rounded-3xl {
@@ -368,4 +400,9 @@ body.bg-slate-50 .bg-white.rounded-2xl:hover,
 body.bg-slate-50 .bg-white.rounded-3xl:hover {
     box-shadow: var(--theme-card-shadow-hover);
     transform: translateY(-3px);
+}
+
+/* Maps number their layers up to 1000: keep them under menus and bars. */
+.leaflet-container {
+    isolation: isolate;
 }

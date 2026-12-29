@@ -14,6 +14,7 @@
         }
         .blob { animation: blob 7s infinite; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
 </head>
 <body class="min-h-screen bg-gradient-to-br from-indigo-50 via-sky-50 to-cyan-50 py-10 px-4">
     <div class="fixed top-6 {{ $ar ? 'left-6' : 'right-6' }} z-50">

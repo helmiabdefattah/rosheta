@@ -173,14 +173,7 @@
                     ? 'ارفع صور الروشتة الطبية ليسهل على الصيدليات تجهيز الأدوية بدقة'
                     : 'Upload prescription images to help pharmacies prepare medicines accurately' }}
 			</p>
-			<input
-				type="file"
-				id="images"
-				name="images[]"
-				multiple
-				accept="image/*"
-				class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
-			>
+			<x-photo-upload id="images" name="images[]" multiple />
 			@error('images.*')
 			<p class="mt-1 text-sm text-red-600">{{ $message }}</p>
 			@enderror

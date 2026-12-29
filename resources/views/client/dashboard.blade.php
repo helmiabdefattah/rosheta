@@ -103,10 +103,9 @@
                         </select>
                     @endif
 
-                    {{-- On mobile this lets the patient choose a file OR take a photo. --}}
-                    <input type="file" name="file" required accept="image/*,application/pdf" class="w-full text-sm">
+                    <x-photo-upload id="quick-attach-file" name="file" accept="image/*,application/pdf" :max-mb="10" required />
                     <p class="text-[11px] text-slate-400">
-                        {{ $isAr ? 'يمكنك اختيار ملف أو التقاط صورة بالكاميرا (صور أو PDF حتى 10 ميجابايت)' : 'Choose a file or take a photo with your camera (images or PDF, up to 10 MB)' }}
+                        {{ $isAr ? 'صور أو PDF حتى 10 ميجابايت' : 'Images or PDF, up to 10 MB' }}
                     </p>
 
                     <div class="flex items-center justify-between gap-2 pt-1">

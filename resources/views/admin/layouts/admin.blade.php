@@ -22,7 +22,7 @@
                     colors: {
                         sidebar: '#0f172a', // Slate 900
                         sidebarHover: '#1e293b', // Slate 800
-                        primary: '#2dd4bf', // Teal 400 (Brighter for dark bg)
+                        primary: { ...tailwind.colors.teal, DEFAULT: '#2dd4bf' }, // Teal 400 (Brighter for dark bg)
                     }
                 }
             }
@@ -153,7 +153,7 @@
     {{-- Shared design layer: background, cards, colours and width, app-wide.
          Linked last so it wins over the inline styles above; dashboard rules
          are gated on this layout's bg-gray-100 body. --}}
-    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
 </head>
 <body class="bg-gray-100 text-slate-800 font-sans antialiased overflow-hidden">
 

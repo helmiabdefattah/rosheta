@@ -22,7 +22,7 @@
                     colors: {
                         sidebar: '#0f172a', // Slate 900
                         sidebarHover: '#1e293b', // Slate 800
-                        primary: '#0d9488', // Teal 600
+                        primary: { ...tailwind.colors.teal, DEFAULT: '#0d9488' }, // Teal 600
                     }
                 }
             }
@@ -54,16 +54,6 @@
         }
         .main-content-scroll::-webkit-scrollbar-corner {
             background: #f1f5f9;
-        }
-
-        /* fixed: cover sizes to viewport; local scaled the image to full scroll height (pixelated on tall pages). */
-        .main-content-scroll {
-            background-color: #f1f5f9;
-            background-image: url("{{ asset('assets/backgrounds/me.png') }}");
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            background-attachment: fixed;
         }
 
         /* Navigation Item Styles */
@@ -123,10 +113,8 @@
         };
     </script>
 
-    {{-- Shared design layer (background, cards, colours, width). The client
-         main keeps its own background image; the theme only recolours the
-         flat surfaces around it. --}}
-    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=5">
+    {{-- Shared design layer (background, cards, colours, width) --}}
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
     @stack('styles')
 </head>
 <body class="bg-gray-100 text-slate-800 font-sans antialiased overflow-hidden">
@@ -335,15 +323,16 @@
 
         <div class="flex-1 flex flex-col bg-gray-100 relative min-w-0 h-screen overflow-hidden">
 
-            {{-- Mobile: floating menu + language (header is lg-only; sidebar language is hidden until menu opens) --}}
-            <div class="lg:hidden fixed z-[43] pointer-events-none top-[max(0.75rem,env(safe-area-inset-top))] inset-x-0 flex items-center justify-between px-3">
+            {{-- Mobile top bar: menu, page title, language (the full header is lg-only) --}}
+            <div class="lg:hidden fixed z-[43] top-0 inset-x-0 flex items-center justify-between gap-2 px-3 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] bg-white/95 border-b border-slate-200/80 shadow-sm backdrop-blur-md">
                 <button type="button"
-                        class="js-open-sidebar pointer-events-auto flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200/90 bg-white/95 text-slate-700 shadow-md backdrop-blur-sm hover:bg-white hover:text-primary transition-colors"
+                        class="js-open-sidebar flex shrink-0 h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-primary/5 hover:text-primary transition-colors"
                         aria-label="{{ app()->getLocale() === 'ar' ? 'فتح القائمة' : 'Open menu' }}">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
+                <p class="min-w-0 truncate text-base font-bold text-slate-900">@yield('page-title', app()->getLocale() === 'ar' ? 'لوحة التحكم' : 'Dashboard')</p>
                 <a href="{{ route('locale', app()->getLocale() === 'ar' ? 'en' : 'ar') }}"
-                   class="pointer-events-auto inline-flex h-11 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/95 px-3 text-sm font-semibold text-slate-700 shadow-md backdrop-blur-sm hover:bg-white hover:text-primary transition-colors"
+                   class="inline-flex shrink-0 h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-slate-600 hover:bg-primary/5 hover:text-primary transition-colors"
                    aria-label="{{ app()->getLocale() === 'ar' ? 'Switch to English' : 'التبديل إلى العربية' }}">
                     <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
@@ -352,7 +341,7 @@
                 </a>
             </div>
 
-            <header class="hidden lg:flex h-16 items-center justify-between px-6 border-b border-black/10 shadow-sm transition-all duration-300 bg-gradient-to-r from-[#afd7e0] to-[#d9eaf1]">
+            <header class="hidden lg:flex h-16 items-center justify-between px-6 border-b border-slate-200 shadow-sm bg-white/90 backdrop-blur-md">
                 <div class="flex items-center gap-4">
                     <div>
                         <h1 class="text-base md:text-xl font-bold text-slate-800">@yield('page-title', app()->getLocale() === 'ar' ? 'لوحة التحكم' : 'Dashboard')</h1>
@@ -446,7 +435,11 @@
                     </div>
                 </div>
             </header>
-            <main class="flex-1 overflow-y-auto overflow-x-auto p-4 pt-[calc(4rem+env(safe-area-inset-top,0px))] lg:pt-8 lg:p-8 main-content-scroll max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
+            <main class="flex-1 overflow-y-auto overflow-x-auto p-4 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] lg:pt-8 lg:p-8 main-content-scroll max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
+                {{-- The header holding these buttons is lg-only. --}}
+                @hasSection('header-actions')
+                    <div class="lg:hidden mb-4 flex justify-end">@yield('header-actions')</div>
+                @endif
                 @if(session('success'))
                     <div class="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
                         <div class="flex">

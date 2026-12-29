@@ -35,39 +35,6 @@
     .select2-container--default .select2-selection--single .select2-selection__arrow {
         height: 40px;
     }
-    .image-preview-container {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-        gap: 12px;
-    }
-    .image-preview-item {
-        position: relative;
-        aspect-ratio: 1;
-        border-radius: 8px;
-        overflow: hidden;
-        border: 2px solid #e5e7eb;
-    }
-    .image-preview-item img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-    .image-preview-item .remove-btn {
-        position: absolute;
-        top: 4px;
-        right: 4px;
-        background: rgba(239, 68, 68, 0.9);
-        color: white;
-        border: none;
-        border-radius: 50%;
-        width: 24px;
-        height: 24px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        font-size: 14px;
-    }
 </style>
 @endpush
 
@@ -316,15 +283,7 @@
                     ? 'رفع صور الروشتة الطبية (اختياري إذا أضفت التحاليل يدويًا)'
                     : 'Upload prescription images (optional if you add tests manually)' }}
             </p>
-            <input
-                type="file"
-                id="images"
-                name="images[]"
-                multiple
-                accept="image/*"
-                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
-            >
-            <div id="imagePreview" class="image-preview-container mt-4"></div>
+            <x-photo-upload id="images" name="images[]" multiple />
             @error('images.*')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
@@ -516,89 +475,23 @@
                 $(this).closest('.test-item').remove();
             });
 
-            // Image preview
-            $('#images').on('change', function(e) {
-                const files = e.target.files;
-                const preview = $('#imagePreview');
-                preview.empty();
-
-                Array.from(files).forEach((file, index) => {
-                    if (file.type.startsWith('image/')) {
-                        const reader = new FileReader();
-                        reader.onload = function(e) {
-                            const imgHtml = `
-                                <div class="image-preview-item">
-                                    <img src="${e.target.result}" alt="Preview">
-                                    <button type="button" class="remove-btn" data-index="${index}">&times;</button>
-                                </div>
-                            `;
-                            preview.append(imgHtml);
-                        };
-                        reader.readAsDataURL(file);
-                    }
-                });
-            });
-
-            // Remove image from preview and input
-            $(document).on('click', '.remove-btn', function() {
-                const index = $(this).data('index');
-                const dt = new DataTransfer();
-                const files = $('#images')[0].files;
-
-                Array.from(files).forEach((file, i) => {
-                    if (i !== index) {
-                        dt.items.add(file);
-                    }
-                });
-
-                $('#images')[0].files = dt.files;
-                $(this).closest('.image-preview-item').remove();
-            });
-
             // Form validation
             $('#testRequestForm').on('submit', function(e) {
-                $('#testRequestForm').on('submit', function (e) {
-                    const selectedTests = $('.test-select').filter(function () {
-                        return $(this).val() && $(this).val().toString().trim() !== '';
-                    });
-
-                    const hasTests = selectedTests.length > 0;
-                    const hasImages = $('#images')[0].files.length > 0;
-
-                    if (!hasTests && !hasImages) {
-                        e.preventDefault();
-
-                        alert(isArabic
-                            ? 'الرجاء إضافة فحوصات طبية أو رفع صور الروشتة'
-                            : 'Please add medical tests or upload prescription images'
-                        );
-
-                        return false;
-                    }
-
-                    if ($('#requires_home_visit').is(':checked')) {
-                        const addressSelect = $('#client_address_id');
-                        if (addressSelect.length && !addressSelect.val()) {
-                            e.preventDefault();
-
-                            alert(isArabic
-                                ? 'الرجاء اختيار عنوان التوصيل'
-                                : 'Please select a delivery address'
-                            );
-
-                            return false;
-                        }
-                    }
+                const selectedTests = $('.test-select').filter(function () {
+                    return $(this).val() && $(this).val().toString().trim() !== '';
                 });
 
+                const hasTests = selectedTests.length > 0;
                 const hasImages = $('#images')[0].files.length > 0;
 
                 if (!hasTests && !hasImages) {
                     e.preventDefault();
-                    const message = isArabic
+
+                    alert(isArabic
                         ? 'الرجاء إضافة فحوصات طبية أو رفع صور الروشتة'
-                        : 'Please add medical tests or upload prescription images';
-                    alert(message);
+                        : 'Please add medical tests or upload prescription images'
+                    );
+
                     return false;
                 }
 
@@ -606,10 +499,12 @@
                     const addressSelect = $('#client_address_id');
                     if (addressSelect.length && !addressSelect.val()) {
                         e.preventDefault();
-                        const message = isArabic
+
+                        alert(isArabic
                             ? 'الرجاء اختيار عنوان التوصيل'
-                            : 'Please select a delivery address';
-                        alert(message);
+                            : 'Please select a delivery address'
+                        );
+
                         return false;
                     }
                 }
@@ -623,7 +518,7 @@
 
         const hasImages = $('#images')[0].files.length > 0;
 
-        $('button[type="submit"]').prop('disabled', !(hasTests || hasImages));
+        $('#testRequestForm button[type="submit"]').prop('disabled', !(hasTests || hasImages));
     }
 
     $(document).on('change', '.test-select, #images', checkFormValidity);
