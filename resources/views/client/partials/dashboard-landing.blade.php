@@ -24,30 +24,30 @@
 			class="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth touch-pan-x pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 			aria-roledescription="carousel"
 		>
-			<a href="{{ route('client.test-requests.create', 'test') }}" data-ad-slide class="snap-start shrink-0 min-w-full md:min-w-[calc((100%-0.75rem)/2)] lg:min-w-[calc((100%-1.5rem)/3)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#1976D2] to-[#1565C0] text-white p-5 flex flex-col justify-between min-h-[132px] hover:opacity-95 transition-opacity">
+			<x-service-link service="test_lab" :href="route('client.test-requests.create', 'test')" data-ad-slide class="snap-start shrink-0 min-w-full md:min-w-[calc((100%-0.75rem)/2)] lg:min-w-[calc((100%-1.5rem)/3)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#1976D2] to-[#1565C0] text-white p-5 flex flex-col justify-between min-h-[132px] hover:opacity-95 transition-opacity">
 				<div>
 					<p class="text-xs font-semibold uppercase tracking-wide text-white/80">{{ $isAr ? 'إعلان' : 'Ad' }}</p>
 					<p class="font-bold text-lg leading-tight mt-1">{{ $isAr ? 'خصم على التحاليل الطبية' : 'Save on lab tests' }}</p>
 					<p class="text-sm text-white/90 mt-1">{{ $isAr ? 'احجز تحليلك الآن' : 'Book your tests today' }}</p>
 				</div>
 				<span class="inline-flex self-start px-3 py-1.5 rounded-lg bg-white text-[#1976D2] text-sm font-semibold">{{ $isAr ? 'تصفح' : 'Browse' }}</span>
-			</a>
-			<a href="{{ route('client.medicine-requests.create') }}" data-ad-slide class="snap-start shrink-0 min-w-full md:min-w-[calc((100%-0.75rem)/2)] lg:min-w-[calc((100%-1.5rem)/3)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#9C27B0] to-[#7B1FA2] text-white p-5 flex flex-col justify-between min-h-[132px] hover:opacity-95 transition-opacity">
+			</x-service-link>
+			<x-service-link service="pharmacy" :href="route('client.medicine-requests.create')" data-ad-slide class="snap-start shrink-0 min-w-full md:min-w-[calc((100%-0.75rem)/2)] lg:min-w-[calc((100%-1.5rem)/3)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#9C27B0] to-[#7B1FA2] text-white p-5 flex flex-col justify-between min-h-[132px] hover:opacity-95 transition-opacity">
 				<div>
 					<p class="text-xs font-semibold uppercase tracking-wide text-white/80">{{ $isAr ? 'إعلان' : 'Ad' }}</p>
 					<p class="font-bold text-lg leading-tight mt-1">{{ $isAr ? 'توصيل أدوية سريع' : 'Fast medicine delivery' }}</p>
 					<p class="text-sm text-white/90 mt-1">{{ $isAr ? 'اطلب من أقرب صيدلية' : 'Order from nearby pharmacies' }}</p>
 				</div>
 				<span class="inline-flex self-start px-3 py-1.5 rounded-lg bg-white text-[#9C27B0] text-sm font-semibold">{{ $isAr ? 'اطلب' : 'Order' }}</span>
-			</a>
-			<a href="{{ route('client.doctor-reservation.index') }}" data-ad-slide class="snap-start shrink-0 min-w-full md:min-w-[calc((100%-0.75rem)/2)] lg:min-w-[calc((100%-1.5rem)/3)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#00897B] to-[#00695C] text-white p-5 flex flex-col justify-between min-h-[132px] hover:opacity-95 transition-opacity">
+			</x-service-link>
+			<x-service-link service="doctor" :href="route('client.doctor-reservation.index')" data-ad-slide class="snap-start shrink-0 min-w-full md:min-w-[calc((100%-0.75rem)/2)] lg:min-w-[calc((100%-1.5rem)/3)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#00897B] to-[#00695C] text-white p-5 flex flex-col justify-between min-h-[132px] hover:opacity-95 transition-opacity">
 				<div>
 					<p class="text-xs font-semibold uppercase tracking-wide text-white/80">{{ $isAr ? 'إعلان' : 'Ad' }}</p>
 					<p class="font-bold text-lg leading-tight mt-1">{{ $isAr ? 'حجز موعد طبيب' : 'Book a doctor' }}</p>
 					<p class="text-sm text-white/90 mt-1">{{ $isAr ? 'عيادات موثوقة' : 'Trusted clinics' }}</p>
 				</div>
 				<span class="inline-flex self-start px-3 py-1.5 rounded-lg bg-white text-[#00897B] text-sm font-semibold">{{ $isAr ? 'احجز' : 'Book' }}</span>
-			</a>
+			</x-service-link>
 			<a href="{{ route('client.offers.index') }}" data-ad-slide class="snap-start shrink-0 min-w-full md:min-w-[calc((100%-0.75rem)/2)] lg:min-w-[calc((100%-1.5rem)/3)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#F57C00] to-[#E65100] text-white p-5 flex flex-col justify-between min-h-[132px] hover:opacity-95 transition-opacity">
 				<div>
 					<p class="text-xs font-semibold uppercase tracking-wide text-white/80">{{ $isAr ? 'إعلان' : 'Ad' }}</p>
@@ -63,26 +63,28 @@
 	<div>
 		<p class="text-base font-bold text-slate-900 mb-3">{{ $isAr ? 'عروض مميزة' : 'Featured offers' }}</p>
 		<div class="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-			<a href="{{ route('client.test-requests.create', 'test') }}" class="snap-start shrink-0 w-[min(100%,320px)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#1976D2] to-[#1565C0] text-white p-5 flex flex-col justify-between min-h-[140px] hover:opacity-95 transition-opacity">
+			<x-service-link service="test_lab" :href="route('client.test-requests.create', 'test')" class="snap-start shrink-0 w-[min(100%,320px)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#1976D2] to-[#1565C0] text-white p-5 flex flex-col justify-between min-h-[140px] hover:opacity-95 transition-opacity">
 				<div>
 					<p class="font-bold text-lg leading-tight">{{ $isAr ? 'خصم 25% على التحاليل' : '25% off lab tests' }}</p>
 					<p class="text-sm text-white/90 mt-1">{{ $isAr ? 'لفترة محدودة' : 'Limited time' }}</p>
 				</div>
 				<span class="inline-flex self-start px-3 py-1.5 rounded-lg bg-white text-[#1976D2] text-sm font-semibold">{{ $isAr ? 'اطلب الآن' : 'Order now' }}</span>
-			</a>
+			</x-service-link>
+			@if(\App\Support\ServiceAvailability::isActive('pharmacy'))
 			<div class="snap-start shrink-0 w-[min(100%,320px)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#4CAF50] to-[#388E3C] text-white p-5 flex flex-col justify-between min-h-[140px]">
 				<div>
 					<p class="font-bold text-lg leading-tight">{{ $isAr ? 'توصيل مجاني للأدوية' : 'Free medicine delivery' }}</p>
 					<p class="text-sm text-white/90 mt-1">{{ $isAr ? 'للطلبات فوق 500 جنيه' : 'On orders over 500 EGP' }}</p>
 				</div>
 			</div>
-			<a href="{{ route('client.medicine-requests.create') }}" class="snap-start shrink-0 w-[min(100%,320px)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#9C27B0] to-[#7B1FA2] text-white p-5 flex flex-col justify-between min-h-[140px] hover:opacity-95 transition-opacity">
+			@endif
+			<x-service-link service="pharmacy" :href="route('client.medicine-requests.create')" class="snap-start shrink-0 w-[min(100%,320px)] rounded-2xl overflow-hidden shadow-md border border-white/20 bg-gradient-to-br from-[#9C27B0] to-[#7B1FA2] text-white p-5 flex flex-col justify-between min-h-[140px] hover:opacity-95 transition-opacity">
 				<div>
 					<p class="font-bold text-lg leading-tight">{{ $isAr ? 'خصم 20% على الأدوية' : '20% off medicines' }}</p>
 					<p class="text-sm text-white/90 mt-1">{{ $isAr ? 'عروض الأسبوع' : 'Weekly deals' }}</p>
 				</div>
 				<span class="inline-flex self-start px-3 py-1.5 rounded-lg bg-white text-[#9C27B0] text-sm font-semibold">{{ $isAr ? 'تسوق الآن' : 'Shop now' }}</span>
-			</a>
+			</x-service-link>
 		</div>
 	</div>
 
@@ -114,13 +116,9 @@
 							</label>
 							<select name="provider_type" id="provider_type" class="w-full border border-gray-300 rounded-md p-2 text-sm">
 								<option value="all" @selected(in_array(request('provider_type'), ['all', '', null], true))>{{ $isAr ? 'كل الأنواع' : 'All types' }}</option>
-								<option value="doctor" @selected(request('provider_type') === 'doctor')>{{ $isAr ? 'أطباء وعيادات' : 'Doctors & clinics' }}</option>
-								<option value="medical_center" @selected(request('provider_type') === 'medical_center')>{{ $isAr ? 'مراكز طبية' : 'Medical centers' }}</option>
-								<option value="radiology_lab" @selected(request('provider_type') === 'radiology_lab')>{{ $isAr ? 'معمل أشعة' : 'Radiology lab' }}</option>
-								<option value="test_lab" @selected(request('provider_type') === 'test_lab')>{{ $isAr ? 'معمل تحاليل' : 'Test lab' }}</option>
-								<option value="pharmacy" @selected(request('provider_type') === 'pharmacy')>{{ $isAr ? 'صيدلية' : 'Pharmacy' }}</option>
-								<option value="nursing" @selected(request('provider_type') === 'nursing')>{{ $isAr ? 'تمريض منزلي' : 'Home nursing' }}</option>
-								<option value="charity" @selected(request('provider_type') === 'charity')>{{ $isAr ? 'منظمة خيرية' : 'Charitable organization' }}</option>
+								@foreach($searchTypes as $type)
+									<option value="{{ $type }}" @selected(request('provider_type') === $type)>{{ \App\Support\ServiceAvailability::label($type) }}</option>
+								@endforeach
 							</select>
 						</div>
 						<div>
@@ -184,7 +182,7 @@
 	<div>
 		<p class="text-base font-bold text-slate-900 mb-4">{{ $isAr ? 'خدماتنا' : 'Our services' }}</p>
 		<div class="grid grid-cols-2 gap-4">
-			<a href="{{ route('client.doctor-reservation.index') }}" class="landing-service-card group relative rounded-[1.25rem] overflow-hidden min-h-[160px] border border-slate-200/80 shadow-md bg-white">
+			<x-service-link service="doctor" :href="route('client.doctor-reservation.index')" class="landing-service-card group relative rounded-[1.25rem] overflow-hidden min-h-[160px] border border-slate-200/80 shadow-md bg-white">
 				<div class="absolute inset-0 bg-gradient-to-br from-teal-500/25 to-cyan-700/15"></div>
 				<div class="relative p-4 h-full flex flex-col justify-between">
 					<span class="inline-flex w-12 h-12 rounded-full bg-[#00897B] text-white items-center justify-center shadow-lg"><i class="bi bi-hospital text-xl"></i></span>
@@ -193,8 +191,8 @@
 						<p class="text-[11px] font-semibold text-slate-600 mt-0.5">{{ $isAr ? 'ابحث واحجز موعدك' : 'Search & book a visit' }}</p>
 					</div>
 				</div>
-			</a>
-			<a href="{{ route('client.medicine-requests.create') }}" class="landing-service-card group relative rounded-[1.25rem] overflow-hidden min-h-[160px] border border-slate-200/80 shadow-md bg-white">
+			</x-service-link>
+			<x-service-link service="pharmacy" :href="route('client.medicine-requests.create')" class="landing-service-card group relative rounded-[1.25rem] overflow-hidden min-h-[160px] border border-slate-200/80 shadow-md bg-white">
 				<div class="absolute inset-0 bg-gradient-to-br from-teal-500/25 to-emerald-600/15"></div>
 				<div class="relative p-4 h-full flex flex-col justify-between">
 					<span class="inline-flex w-12 h-12 rounded-full bg-[#009688] text-white items-center justify-center shadow-lg"><i class="bi bi-receipt text-xl"></i></span>
@@ -203,8 +201,8 @@
 						<p class="text-[11px] font-semibold text-slate-600 mt-0.5">{{ $isAr ? 'صرف الأدوية بسهولة' : 'Easy dispensing' }}</p>
 					</div>
 				</div>
-			</a>
-			<a href="{{ route('client.test-requests.create', 'test') }}" class="landing-service-card group relative rounded-[1.25rem] overflow-hidden min-h-[160px] border border-slate-200/80 shadow-md bg-white">
+			</x-service-link>
+			<x-service-link service="test_lab" :href="route('client.test-requests.create', 'test')" class="landing-service-card group relative rounded-[1.25rem] overflow-hidden min-h-[160px] border border-slate-200/80 shadow-md bg-white">
 				<div class="absolute inset-0 bg-gradient-to-br from-blue-500/25 to-blue-700/15"></div>
 				<div class="relative p-4 h-full flex flex-col justify-between">
 					<span class="inline-flex w-12 h-12 rounded-full bg-[#1976D2] text-white items-center justify-center shadow-lg"><i class="bi bi-droplet text-xl"></i></span>
@@ -213,8 +211,8 @@
 						<p class="text-[11px] font-semibold text-slate-600 mt-0.5">{{ $isAr ? 'من المنزل أو المعمل' : 'Home or lab' }}</p>
 					</div>
 				</div>
-			</a>
-			<a href="{{ route('client.test-requests.create', 'radiology') }}" class="landing-service-card group relative rounded-[1.25rem] overflow-hidden min-h-[160px] border border-slate-200/80 shadow-md bg-white">
+			</x-service-link>
+			<x-service-link service="radiology_lab" :href="route('client.test-requests.create', 'radiology')" class="landing-service-card group relative rounded-[1.25rem] overflow-hidden min-h-[160px] border border-slate-200/80 shadow-md bg-white">
 				<div class="absolute inset-0 bg-gradient-to-br from-violet-500/25 to-purple-700/15"></div>
 				<div class="relative p-4 h-full flex flex-col justify-between">
 					<span class="inline-flex w-12 h-12 rounded-full bg-[#673AB7] text-white items-center justify-center shadow-lg"><i class="bi bi-bullseye text-xl"></i></span>
@@ -223,7 +221,7 @@
 						<p class="text-[11px] font-semibold text-slate-600 mt-0.5">{{ $isAr ? 'حجز مراكز الأشعة' : 'Radiology centers' }}</p>
 					</div>
 				</div>
-			</a>
+			</x-service-link>
 			<a href="{{ route('client.offers.index') }}" class="landing-service-card group relative rounded-[1.25rem] overflow-hidden min-h-[160px] border border-slate-200/80 shadow-md bg-white">
 				<div class="absolute inset-0 bg-gradient-to-br from-orange-500/25 to-amber-600/15"></div>
 				<div class="relative p-4 h-full flex flex-col justify-between">
@@ -257,10 +255,10 @@
 		</div>
 		<p id="landing-free-toast" class="hidden mt-3 text-sm text-center text-green-800 bg-green-50 border border-green-200 rounded-lg py-2 px-3">{{ $isAr ? 'قريبًا: خدمات مجانية لعملائنا المميزين' : 'Coming soon: free services for loyal clients' }}</p>
 		<div class="mt-4 flex flex-wrap gap-2 justify-center">
-			<a href="{{ route('client.doctor-reservation.index') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-800 shadow-sm hover:border-primary/40 hover:text-primary transition-colors">
+			<x-service-link service="doctor" inline :href="route('client.doctor-reservation.index')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-800 shadow-sm hover:border-primary/40 hover:text-primary transition-colors">
 				<i class="bi bi-calendar-heart text-primary"></i>
 				{{ $isAr ? 'حجز موعد طبيب' : 'Book a doctor visit' }}
-			</a>
+			</x-service-link>
 			<a href="{{ route('client.service-providers.index') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-800 shadow-sm hover:border-primary/40 hover:text-primary transition-colors">
 				<i class="bi bi-geo-alt text-primary"></i>
 				{{ $isAr ? 'مقدمو الخدمة' : 'Service providers' }}

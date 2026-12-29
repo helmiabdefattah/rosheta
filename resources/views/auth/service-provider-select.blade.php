@@ -54,7 +54,7 @@
                 ];
                 $ar = app()->getLocale() === 'ar';
             @endphp
-            @foreach ($cards as $key => $label)
+            @foreach (array_filter($cards, fn ($key) => ! \App\Support\ServiceAvailability::isHidden($key), ARRAY_FILTER_USE_KEY) as $key => $label)
                 <a href="{{ route('service-provider.register.create', $key) }}"
                    class="group flex items-center gap-4 p-6 bg-white/90 backdrop-blur-xl border border-sky-100 rounded-2xl shadow-lg hover:shadow-xl hover:border-sky-300 transition-all duration-300 hover:-translate-y-0.5">
                     <span class="text-4xl" aria-hidden="true">{{ $label['icon'] }}</span>

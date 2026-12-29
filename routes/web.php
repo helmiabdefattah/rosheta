@@ -158,7 +158,7 @@ Route::middleware('auth:client')->prefix('client')->name('client.')->group(funct
     Route::get('/requests/pharmacy-lab/{clientRequest}/edit', [App\Http\Controllers\ClientMyRequestsController::class, 'editClientRequest'])->name('requests.pharmacy-lab.edit');
     Route::put('/requests/pharmacy-lab/{clientRequest}', [App\Http\Controllers\ClientMyRequestsController::class, 'updateClientRequest'])->name('requests.pharmacy-lab.update');
     Route::delete('/requests/pharmacy-lab/{clientRequest}', [App\Http\Controllers\ClientMyRequestsController::class, 'destroyClientRequest'])->name('requests.pharmacy-lab.destroy');
-    Route::post('/requests/pharmacy-lab/{clientRequest}/repeat', [App\Http\Controllers\ClientMyRequestsController::class, 'repeatClientRequest'])->name('requests.pharmacy-lab.repeat');
+    Route::post('/requests/pharmacy-lab/{clientRequest}/repeat', [App\Http\Controllers\ClientMyRequestsController::class, 'repeatClientRequest'])->middleware('service:pharmacy')->name('requests.pharmacy-lab.repeat');
     Route::delete('/requests/nurse/{home_nurse_request}', [App\Http\Controllers\ClientMyRequestsController::class, 'destroyNurseRequest'])->name('requests.nurse.destroy');
     Route::get('/requests/clinic/{appointment}', [App\Http\Controllers\ClientMyRequestsController::class, 'showAppointment'])->name('requests.clinic.show');
     Route::get('/requests/clinic/{appointment}/edit', [App\Http\Controllers\ClientMyRequestsController::class, 'editAppointment'])->name('requests.clinic.edit');
@@ -166,13 +166,13 @@ Route::middleware('auth:client')->prefix('client')->name('client.')->group(funct
     Route::delete('/requests/clinic/{appointment}', [App\Http\Controllers\ClientMyRequestsController::class, 'cancelAppointment'])->name('requests.clinic.cancel');
 
     // Test Requests
-    Route::get('/test-requests/create/{type}', [App\Http\Controllers\ClientTestRequestController::class, 'create'])->name('test-requests.create');
-    Route::post('/test-requests/{type}', [App\Http\Controllers\ClientTestRequestController::class, 'store'])->name('test-requests.store');
+    Route::get('/test-requests/create/{type}', [App\Http\Controllers\ClientTestRequestController::class, 'create'])->middleware('service')->name('test-requests.create');
+    Route::post('/test-requests/{type}', [App\Http\Controllers\ClientTestRequestController::class, 'store'])->middleware('service')->name('test-requests.store');
 
     // Medicine Requests (simple create page that posts to test-requests.store with type=medicine)
     Route::get('/medicine-requests/create', function (Request $request) {
         return view('client.medicine-requests.create');
-    })->name('medicine-requests.create');
+    })->middleware('service:pharmacy')->name('medicine-requests.create');
 
     // Reviews
     Route::post('/reviews', [App\Http\Controllers\ClientReviewController::class, 'store'])->name('reviews.store');
@@ -184,8 +184,8 @@ Route::middleware('auth:client')->prefix('client')->name('client.')->group(funct
     Route::get('/nurse-requests', [App\Http\Controllers\ClientNurseRequestController::class, 'index'])->name('nurse-requests.index');
     Route::get('/nurse-visits', [App\Http\Controllers\ClientNurseRequestController::class, 'visitsList'])->name('nurse-visits.index');
     Route::post('visits/{visit}/rate', [App\Http\Controllers\ClientNurseRequestController::class, 'rateVisit'])->name('visits.rate');
-    Route::get('/nurse-requests/create', [App\Http\Controllers\ClientNurseRequestController::class, 'create'])->name('nurse-requests.create');
-    Route::post('/nurse-requests', [App\Http\Controllers\ClientNurseRequestController::class, 'store'])->name('nurse-requests.store');
+    Route::get('/nurse-requests/create', [App\Http\Controllers\ClientNurseRequestController::class, 'create'])->middleware('service:nursing')->name('nurse-requests.create');
+    Route::post('/nurse-requests', [App\Http\Controllers\ClientNurseRequestController::class, 'store'])->middleware('service:nursing')->name('nurse-requests.store');
     Route::get('/nurse-requests/{home_nurse_request}', [App\Http\Controllers\ClientNurseRequestController::class, 'show'])->name('nurse-requests.show');
     Route::get('/nurse-requests/{home_nurse_request}/edit', [App\Http\Controllers\ClientNurseRequestController::class, 'edit'])->name('nurse-requests.edit');
     Route::put('/nurse-requests/{home_nurse_request}', [App\Http\Controllers\ClientNurseRequestController::class, 'update'])->name('nurse-requests.update');
@@ -199,7 +199,7 @@ Route::middleware('auth:client')->prefix('client')->name('client.')->group(funct
     Route::put('/offers/{offer}/accept', [App\Http\Controllers\ClientOfferController::class, 'accept'])->name('offers.accept');
     Route::put('/offers/{offer}/reject', [App\Http\Controllers\ClientOfferController::class, 'reject'])->name('offers.reject');
     Route::put('/orders/{order}/cancel', [App\Http\Controllers\ClientOrderController::class, 'cancel'])->name('orders.cancel');
-    Route::post('/offers/direct', [App\Http\Controllers\ClientOfferController::class, 'createDirectOffer'])->name('offers.direct');
+    Route::post('/offers/direct', [App\Http\Controllers\ClientOfferController::class, 'createDirectOffer'])->middleware('service:test_lab')->name('offers.direct');
 
     // Addresses
     Route::get('/addresses', [App\Http\Controllers\ClientAddressController::class, 'index'])->name('addresses.index');
@@ -232,7 +232,7 @@ Route::middleware('auth:client')->prefix('client')->name('client.')->group(funct
 
     // Laboratories
     Route::get('/laboratories', [App\Http\Controllers\ClientLaboratoryController::class, 'index'])->name('laboratories.index');
-    Route::get('/laboratories/{laboratory}/offers', [App\Http\Controllers\ClientLaboratoryController::class, 'offers'])->name('laboratories.offers');
+    Route::get('/laboratories/{laboratory}/offers', [App\Http\Controllers\ClientLaboratoryController::class, 'offers'])->middleware('service:test_lab')->name('laboratories.offers');
 
     // Service Providers Search (Laboratories & Pharmacies)
     Route::get('/service-providers', [App\Http\Controllers\ClientServiceProviderController::class, 'index'])->name('service-providers.index');
@@ -242,9 +242,9 @@ Route::middleware('auth:client')->prefix('client')->name('client.')->group(funct
     Route::post('/quotes', [App\Http\Controllers\ClientQuoteController::class, 'store'])->name('quotes.store');
 
     // Doctor / Clinic reservation (حجز المواعيد)
-    Route::get('/doctor-reservation', [App\Http\Controllers\ClientDoctorReservationController::class, 'index'])->name('doctor-reservation.index');
-    Route::get('/doctor-reservation/book/{clinic}', [App\Http\Controllers\ClientDoctorReservationController::class, 'book'])->name('doctor-reservation.book');
-    Route::post('/doctor-reservation', [App\Http\Controllers\ClientDoctorReservationController::class, 'store'])->name('doctor-reservation.store');
+    Route::get('/doctor-reservation', [App\Http\Controllers\ClientDoctorReservationController::class, 'index'])->middleware('service:doctor')->name('doctor-reservation.index');
+    Route::get('/doctor-reservation/book/{clinic}', [App\Http\Controllers\ClientDoctorReservationController::class, 'book'])->middleware('service:doctor')->name('doctor-reservation.book');
+    Route::post('/doctor-reservation', [App\Http\Controllers\ClientDoctorReservationController::class, 'store'])->middleware('service:doctor')->name('doctor-reservation.store');
     Route::get('/doctor-reservation/available-slots', [App\Http\Controllers\ClientDoctorReservationController::class, 'availableSlots'])->name('doctor-reservation.available-slots');
 
     // Chat with doctors the patient has visited recently.
@@ -491,6 +491,8 @@ Route::middleware([
     // What patients see of the pharmacy in offers
     Route::get('/offer-settings', [App\Http\Controllers\Admin\OfferSettingsController::class, 'edit'])->name('offer-settings.edit');
     Route::put('/offer-settings', [App\Http\Controllers\Admin\OfferSettingsController::class, 'update'])->name('offer-settings.update');
+    Route::get('/service-settings', [App\Http\Controllers\Admin\ServiceSettingsController::class, 'edit'])->name('service-settings.edit');
+    Route::put('/service-settings', [App\Http\Controllers\Admin\ServiceSettingsController::class, 'update'])->name('service-settings.update');
 
     Route::get('/demo-invite', [App\Http\Controllers\Admin\DemoInviteController::class, 'edit'])->name('demo-invite.edit');
     Route::put('/demo-invite', [App\Http\Controllers\Admin\DemoInviteController::class, 'update'])->name('demo-invite.update');

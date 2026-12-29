@@ -235,10 +235,10 @@
                                                                 @endif
                                                             </div>
                                                             @if($clinic->doctor->user?->is_active)
-                                                                <a href="{{ route('client.doctor-reservation.book', $clinic) }}"
+                                                                <x-service-link service="doctor" :href="route('client.doctor-reservation.book', $clinic)"
                                                                    class="inline-block mt-1 text-xs px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700">
                                                                     {{ $isAr ? 'حجز موعد' : 'Book' }}
-                                                                </a>
+                                                                </x-service-link>
                                                             @endif
                                                         @else
                                                             <div class="text-gray-400 italic">{{ $isAr ? 'بدون طبيب محدد' : 'No doctor assigned' }}</div>
@@ -263,38 +263,38 @@
                                         @elseif(! $providerActive)
                                             {{-- Inactive / directory-only provider: no action button --}}
                                         @elseif($ptype === 'doctor')
-                                            <a href="{{ route('client.doctor-reservation.book', $item) }}"
+                                            <x-service-link service="doctor" :href="route('client.doctor-reservation.book', $item)"
                                                class="block w-full px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-center">
                                                 <svg class="w-4 h-4 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                                 {{ $isAr ? 'حجز موعد' : 'Book Appointment' }}
-                                            </a>
+                                            </x-service-link>
                                         @elseif(in_array($ptype, ['radiology_lab', 'test_lab', 'laboratory'], true))
                                             @if($ptype === 'test_lab' || ($ptype === 'laboratory' && in_array($item->type, ['test', 'both'], true)))
-                                                <a href="{{ route('client.test-requests.create', ['type' => 'test', 'laboratory_id' => $item->id]) }}"
+                                                <x-service-link service="test_lab" :href="route('client.test-requests.create', ['type' => 'test', 'laboratory_id' => $item->id])"
                                                    class="block w-full px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-center mb-2">
                                                     <svg class="w-4 h-4 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                                     {{ $isAr ? 'طلب تحاليل طبية' : 'Request Medical Tests' }}
-                                                </a>
+                                                </x-service-link>
                                             @endif
                                             @if($ptype === 'radiology_lab' || ($ptype === 'laboratory' && in_array($item->type, ['radiology', 'both'], true)))
-                                                <a href="{{ route('client.test-requests.create', ['type' => 'radiology', 'laboratory_id' => $item->id]) }}"
+                                                <x-service-link service="radiology_lab" :href="route('client.test-requests.create', ['type' => 'radiology', 'laboratory_id' => $item->id])"
                                                    class="block w-full px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition-colors text-center">
                                                     <svg class="w-4 h-4 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                                     {{ $isAr ? 'طلب أشعة' : 'Request Radiology' }}
-                                                </a>
+                                                </x-service-link>
                                             @endif
                                         @elseif($ptype === 'nursing')
-                                            <a href="{{ route('client.nurse-requests.create') }}"
+                                            <x-service-link service="nursing" :href="route('client.nurse-requests.create')"
                                                class="block w-full px-4 py-2 bg-violet-600 text-white rounded-md hover:bg-violet-700 transition-colors text-center">
                                                 <svg class="w-4 h-4 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                                                 {{ $isAr ? 'طلب تمريض منزلي' : 'Request Home Nursing' }}
-                                            </a>
+                                            </x-service-link>
                                         @else
-                                            <a href="{{ route('client.medicine-requests.create', ['pharmacy_id' => $item->id]) }}"
+                                            <x-service-link service="pharmacy" :href="route('client.medicine-requests.create', ['pharmacy_id' => $item->id])"
                                                class="block w-full px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-center">
                                                 <svg class="w-4 h-4 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
                                                 {{ $isAr ? 'طلب أدوية' : 'Request Medicines' }}
-                                            </a>
+                                            </x-service-link>
                                         @endif
                                     </div>
                                 </div>

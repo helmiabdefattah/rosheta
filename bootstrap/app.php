@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'clinic_staff' => \App\Http\Middleware\EnsureUserIsClinicStaff::class,
             'clinic.role' => \App\Http\Middleware\EnsureClinicRole::class,
             'clinic.dental' => \App\Http\Middleware\EnsureDentalClinic::class,
+            'service' => \App\Http\Middleware\EnsureServiceIsActive::class,
             'client.api' => \App\Http\Middleware\EnsureAuthenticatedClient::class,
         ]);
 

@@ -9,7 +9,9 @@ use App\Models\Area;
 use App\Models\City;
 use App\Models\Governorate;
 use App\Models\Nurse;
+use App\Support\ServiceAvailability;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ClientServiceProviderController extends Controller
 {
@@ -26,13 +28,14 @@ class ClientServiceProviderController extends Controller
         $cityId = $request->city_id;
         $areaId = $request->area_id;
         $providerType = $request->provider_type;
+        $searchTypes = array_values(array_filter(['radiology_lab', 'test_lab', 'pharmacy', 'nursing', 'charity'], ServiceAvailability::isActive(...)));
 
         // Only process search if required fields are provided
         if ($request->filled('governorate_id') && $request->filled('provider_type')) {
             // Validate required fields
             $request->validate([
                 'governorate_id' => 'required|exists:governorates,id',
-                'provider_type' => 'required|in:radiology_lab,test_lab,pharmacy,nursing,charity',
+                'provider_type' => ['required', Rule::in($searchTypes)],
             ]);
 
             $governorateId = $request->governorate_id;
@@ -206,7 +209,8 @@ class ClientServiceProviderController extends Controller
             'governorateId',
             'cityId',
             'areaId',
-            'providerType'
+            'providerType',
+            'searchTypes'
         ));
     }
 }

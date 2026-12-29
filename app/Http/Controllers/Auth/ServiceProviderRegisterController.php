@@ -11,6 +11,7 @@ use App\Models\Pharmacy;
 use App\Models\Specialization;
 use App\Models\User;
 use App\Models\Governorate;
+use App\Support\ServiceAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -70,7 +71,7 @@ class ServiceProviderRegisterController extends Controller
             return redirect()->route('login');
         }
 
-        if (! in_array($type, self::TYPES, true)) {
+        if (! in_array($type, self::TYPES, true) || ServiceAvailability::isHidden($type)) {
             abort(404);
         }
 
@@ -103,7 +104,7 @@ class ServiceProviderRegisterController extends Controller
             return redirect()->route('login');
         }
 
-        if (! in_array($type, self::TYPES, true)) {
+        if (! in_array($type, self::TYPES, true) || ServiceAvailability::isHidden($type)) {
             abort(404);
         }
 

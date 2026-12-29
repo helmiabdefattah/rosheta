@@ -175,24 +175,24 @@
                     <span>{{ app()->getLocale() === 'ar' ? 'جميع الطلبات' : 'All Requests' }}</span>
                 </a>
 
-                <a href="{{ route('client.test-requests.create', 'test') }}"
+                <x-service-link service="test_lab" :href="route('client.test-requests.create', 'test')"
                    class="nav-item {{ request()->is('client/test-requests/create/test') ? 'active' : '' }}">
                     <span>{{ app()->getLocale() === 'ar' ? 'طلب تحاليل طبية' : 'Request Medical Tests' }}</span>
-                </a>
-                <a href="{{ route('client.test-requests.create', 'radiology') }}"
+                </x-service-link>
+                <x-service-link service="radiology_lab" :href="route('client.test-requests.create', 'radiology')"
                    class="nav-item {{ request()->is('client/test-requests/create/radiology') ? 'active' : '' }}">
                     <span>{{ app()->getLocale() === 'ar' ? 'طلب أشعة' : 'Request Radiology Tests' }}</span>
-                </a>
-                <a href="{{ route('client.medicine-requests.create') }}"
+                </x-service-link>
+                <x-service-link service="pharmacy" :href="route('client.medicine-requests.create')"
                    class="nav-item {{ request()->routeIs('client.medicine-requests.*') ? 'active' : '' }}">
                     <span>{{ app()->getLocale() === 'ar' ? 'طلب أدوية' : 'Request Medicines' }}</span>
-                </a>
+                </x-service-link>
                         @if(Auth::guard('client')->user()->nurse_id == null)
 
-                        <a href="{{ route('client.nurse-requests.index') }}"
+                        <x-service-link service="nursing" :href="route('client.nurse-requests.index')"
                    class="nav-item {{ request()->routeIs('client.nurse-requests.*') ? 'active' : '' }}">
                     <span>{{ __('Nursing Requests') }}</span>
-                </a>
+                </x-service-link>
                         @endif
 
                 <a href="{{ route('client.offers.index') }}" class="nav-item {{ request()->routeIs('client.offers.*') ? 'active' : '' }}">
@@ -230,12 +230,12 @@
                     </a>
                 @endif
 
-                <a href="{{ route('client.doctor-reservation.index') }}" class="nav-item {{ request()->routeIs('client.doctor-reservation.*') ? 'active' : '' }}">
+                <x-service-link service="doctor" :href="route('client.doctor-reservation.index')" class="nav-item {{ request()->routeIs('client.doctor-reservation.*') ? 'active' : '' }}">
                     <svg class="w-4 h-4 me-3 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
                     <span>{{ app()->getLocale() === 'ar' ? 'حجز موعد طبيب' : 'Doctor Reservation' }}</span>
-                </a>
+                </x-service-link>
 
                 <a href="{{ route('client.chat.index') }}" class="nav-item {{ request()->routeIs('client.chat.*') ? 'active' : '' }}">
                     <svg class="w-4 h-4 me-3 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
