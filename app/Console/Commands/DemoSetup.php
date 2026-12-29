@@ -56,11 +56,18 @@ class DemoSetup extends Command
             DB::connection('mysql')->statement("DROP DATABASE IF EXISTS `{$database}`");
         }
 
-        DB::connection('mysql')->statement(
-            "CREATE DATABASE IF NOT EXISTS `{$database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-        );
-
         DB::purge($demo);
+
+        // On a server the database already exists, and production's user has no
+        // rights on it: only create it when the demo connection cannot open it.
+        try {
+            DB::connection($demo)->getPdo();
+        } catch (\PDOException) {
+            DB::connection('mysql')->statement(
+                "CREATE DATABASE IF NOT EXISTS `{$database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+            );
+            DB::purge($demo);
+        }
 
         $this->copyStructure($productionDatabase, $demo);
 
