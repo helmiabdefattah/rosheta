@@ -26,7 +26,7 @@ class PhotoUploadTest extends TestCase
             route('client.profile.edit'),
         ] as $url) {
             $this->actingAs($client, 'client')->get($url)->assertOk()
-                ->assertSee('capture="environment"', false)->assertSee('js/photo-upload.js', false);
+                ->assertSee('data-camera-view', false)->assertSee('js/photo-upload.js', false);
         }
     }
 
