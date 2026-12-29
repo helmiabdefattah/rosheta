@@ -185,7 +185,7 @@ class FollowUpTest extends TestCase
 
         $this->told($this->courier, 'available');
         Notification::assertNotSentTo($far, DeliveryUpdateNotification::class);
-        $this->actingAs($far)->get(route('delivery.orders.index'))->assertOk()->assertDontSee('#'.$order->id, false);
+        $this->actingAs($far)->get(route('delivery.orders.index'))->assertOk()->assertDontSee(route('delivery.orders.take', $order));
         $this->actingAs($far)->put(route('delivery.orders.take', $order))->assertSessionHas('error');
         $this->actingAs($this->courier)->put(route('delivery.orders.take', $order))->assertSessionHas('success');
     }
@@ -296,7 +296,7 @@ class FollowUpTest extends TestCase
         foreach ($pages as $page) {
             $this->actingAs($this->staff)->get($page)->assertOk()->assertDontSee('01099887766')->assertDontSee('12 Test St');
         }
-        $this->actingAs($this->staff)->get($pages[0].'?search=01099887766')->assertDontSee('#'.$request->id, false);
+        $this->actingAs($this->staff)->get($pages[0].'?search=01099887766')->assertViewHas('requests', fn ($found) => $found->total() === 0);
 
         app(OfferAcceptance::class)->accept($this->makeOffer($this->staff, $request, $this->medicine), $this->client);
         $this->actingAs($this->staff)->get(route('pharmacies.orders.index'))->assertSee('01099887766')->assertSee('12 Test St');
