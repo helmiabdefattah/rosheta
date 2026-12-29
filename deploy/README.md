@@ -21,6 +21,10 @@ Do not edit code on the server: the next deploy replaces it.
 **Change `deploy.sh`:** deploys do not update the installed copy. As root:
 `install -m 755 deploy.sh /usr/local/bin/rosheta-deploy`
 
+**Demo database:** the free trial runs on the dev site but keeps its clinics in a separate
+database with its own user (`DEMO_DB_*` in that site's `.env`). After migrations, the deploy
+adds any new tables and columns to it.
+
 **Tests** load `tests/schema.sql` (table structure and location lists, no patient data),
 then run any newer migrations. The full migration history cannot build an empty database.
 

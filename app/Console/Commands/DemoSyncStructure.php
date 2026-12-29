@@ -57,11 +57,11 @@ class DemoSyncStructure extends Command
         $this->newLine();
 
         $statements = array_merge(
-            $this->missingTables($production, $demoDatabase),
-            $this->missingColumns($production, $demoDatabase),
+            $this->missingTables(),
+            $this->missingColumns(),
         );
 
-        $this->reportDrift($production, $demoDatabase);
+        $this->reportDrift();
 
         if (! $statements) {
             $this->info('Demo structure already matches production.');
@@ -98,10 +98,10 @@ class DemoSyncStructure extends Command
     }
 
     /** Tables production has that the demo lacks, copied verbatim (foreign keys included). */
-    protected function missingTables(string $production, string $demoDatabase): array
+    protected function missingTables(): array
     {
         $skip = (array) config('demo.skip_tables', []);
-        $missing = array_diff($this->tables($production), $this->tables($demoDatabase), $skip);
+        $missing = array_diff($this->tables('mysql'), $this->tables(config('demo.connection')), $skip);
 
         $statements = [];
 
@@ -119,13 +119,13 @@ class DemoSyncStructure extends Command
      * definition and in production's position — so the demo table reads the
      * same as the real one when someone compares them.
      */
-    protected function missingColumns(string $production, string $demoDatabase): array
+    protected function missingColumns(): array
     {
         $statements = [];
 
-        foreach (array_intersect($this->tables($production), $this->tables($demoDatabase)) as $table) {
-            $productionColumns = $this->columns($production, $table);
-            $missing = array_diff($productionColumns, $this->columns($demoDatabase, $table));
+        foreach (array_intersect($this->tables('mysql'), $this->tables(config('demo.connection'))) as $table) {
+            $productionColumns = $this->columns('mysql', $table);
+            $missing = array_diff($productionColumns, $this->columns(config('demo.connection'), $table));
 
             if (! $missing) {
                 continue;
@@ -158,17 +158,17 @@ class DemoSyncStructure extends Command
      * Differences this command will not touch, because fixing them means
      * dropping or rewriting something. Reported so they cannot pass unnoticed.
      */
-    protected function reportDrift(string $production, string $demoDatabase): void
+    protected function reportDrift(): void
     {
         $skip = (array) config('demo.skip_tables', []);
-        $extraTables = array_diff($this->tables($demoDatabase), $this->tables($production), $skip);
+        $extraTables = array_diff($this->tables(config('demo.connection')), $this->tables('mysql'), $skip);
 
         foreach ($extraTables as $table) {
             $this->warn("  {$table}: exists in demo but not in production — run demo:setup to rebuild.");
         }
 
-        foreach (array_intersect($this->tables($production), $this->tables($demoDatabase)) as $table) {
-            $extraColumns = array_diff($this->columns($demoDatabase, $table), $this->columns($production, $table));
+        foreach (array_intersect($this->tables('mysql'), $this->tables(config('demo.connection'))) as $table) {
+            $extraColumns = array_diff($this->columns(config('demo.connection'), $table), $this->columns('mysql', $table));
 
             foreach ($extraColumns as $column) {
                 $this->warn("  {$table}.{$column}: exists in demo but not in production — run demo:setup to rebuild.");
@@ -176,22 +176,26 @@ class DemoSyncStructure extends Command
         }
     }
 
-    /** @return array<int, string> */
-    protected function tables(string $database): array
+    /**
+     * Each side is read over its own connection: the two users may have no
+     * rights on, and so no sight of, each other's database.
+     *
+     * @return array<int, string>
+     */
+    protected function tables(string $connection): array
     {
-        return collect(DB::connection('mysql')->select(
-            'SELECT TABLE_NAME t FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME',
-            [$database]
+        return collect(DB::connection($connection)->select(
+            'SELECT TABLE_NAME t FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME'
         ))->pluck('t')->all();
     }
 
     /** Column names in declaration order. @return array<int, string> */
-    protected function columns(string $database, string $table): array
+    protected function columns(string $connection, string $table): array
     {
-        return collect(DB::connection('mysql')->select(
+        return collect(DB::connection($connection)->select(
             'SELECT COLUMN_NAME c FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION',
-            [$database, $table]
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION',
+            [$table]
         ))->pluck('c')->all();
     }
 

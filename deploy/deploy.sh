@@ -91,6 +91,10 @@ install_commit "$sha"
 
 step "Running migrations"
 php artisan migrate --force
+if [[ $(php artisan tinker --execute='echo config("demo.enabled") && config("demo.connection") !== "mysql" ? "yes" : "no";') == *yes* ]]; then
+    step "Updating the demo database's structure"
+    php artisan demo:sync-structure --apply || step "Demo structure NOT updated, the demo may fail. Details: $log"
+fi
 php artisan up
 
 step "Checking the site"
