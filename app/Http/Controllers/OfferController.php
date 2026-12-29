@@ -20,6 +20,16 @@ class OfferController extends Controller
     {
         $clientRequest = ClientRequest::with(['client', 'address', 'client.insuranceCompany', 'insuranceCompany'])->findOrFail($id);
 
+        // Closed meanwhile, or already offered on: say so now, not after filling the form.
+        if ($closed = $this->closedReason($clientRequest, auth()->user()->pharmacy_id, auth()->user()->laboratory_id)) {
+            return redirect()->route(match (true) {
+                (bool) auth()->user()->pharmacy_id => 'pharmacies.requests.index',
+                (bool) auth()->user()->laboratory_id => 'laboratories.requests.index',
+                default => 'admin.client-requests.index',
+            })->with('error', $closed);
+        }
+        abort_unless($clientRequest->visibleToStaff(auth()->user()), 403);
+
         $clientRequest->load(['lines.medicine', 'lines.medicalTest']);
 
         // Prepare tests array
@@ -98,8 +108,9 @@ class OfferController extends Controller
             ] : null;
         })->filter()->values()->all();
 
-        // Get existing offers for this request
-        $existingOffers = Offer::where('client_request_id', $clientRequest->id)
+        // Get existing offers for this request. Admins only: a provider must not
+        // see who else offered, or for how much.
+        $existingOffers = ! auth()->user()->is_admin ? collect() : Offer::where('client_request_id', $clientRequest->id)
             ->with([
                 'pharmacy:id,name',
                 'laboratory:id,name',
@@ -136,11 +147,10 @@ class OfferController extends Controller
 
         $validated = $request->validate([
             'client_request_id' => 'required|exists:client_requests,id',
-            'total_price' => 'required|numeric|min:0',
-            'visit_price' => 'nullable|numeric|min:0',
+            'visit_price' => 'nullable|numeric|min:0|max:100000',
             'insurance_supported' => 'nullable|boolean',
             'offer_lines' => 'required|array|min:1',
-            'offer_lines.*.price' => 'required|numeric|min:0',
+            'offer_lines.*.price' => 'required|numeric|min:0|max:1000000',
         ]);
 
         $clientRequest = ClientRequest::findOrFail($validated['client_request_id']);
@@ -155,7 +165,8 @@ class OfferController extends Controller
             $request->validate([
                 'pharmacy_id' => $user->pharmacy_id ? 'nullable' : 'required|exists:pharmacies,id',
                 'offer_lines.*.medicine_id' => 'required|exists:medicines,id',
-                'offer_lines.*.quantity' => 'nullable|integer|min:1',
+                'offer_lines.*.quantity' => 'nullable|integer|min:1|max:1000',
+                'offer_lines.*.unit' => 'nullable|string|max:20',
             ]);
         }
 
@@ -163,17 +174,10 @@ class OfferController extends Controller
         $pharmacyId = $isLab ? null : ($user->pharmacy_id ?: $request->pharmacy_id);
 
         // Only an open request can be offered on, and only once per provider.
-        if ($clientRequest->status !== 'pending') {
-            return back()->withErrors(['error' => $ar ? 'هذا الطلب لم يعد متاحًا لتقديم عروض.' : 'This request is no longer open for offers.'])->withInput();
+        if ($closed = $this->closedReason($clientRequest, $pharmacyId, $laboratoryId)) {
+            return back()->withErrors(['error' => $closed])->withInput();
         }
-        $alreadyOffered = Offer::where('client_request_id', $clientRequest->id)
-            ->when($pharmacyId, fn ($q) => $q->where('pharmacy_id', $pharmacyId))
-            ->when($laboratoryId, fn ($q) => $q->where('laboratory_id', $laboratoryId))
-            ->whereIn('status', ['pending', 'accepted'])
-            ->exists();
-        if ($alreadyOffered) {
-            return back()->withErrors(['error' => $ar ? 'لقد قدّمت عرضًا على هذا الطلب بالفعل.' : 'You have already sent an offer on this request.'])->withInput();
-        }
+        abort_unless($clientRequest->visibleToStaff($user), 403);
 
         // Pharmacies charge a delivery fee; labs choose a home-visit option.
         $visitPrice = $isLab
@@ -184,11 +188,15 @@ class OfferController extends Controller
             }
             : (is_numeric($request->input('visit_price')) ? (float) $request->input('visit_price') : null);
 
-        $offer = DB::transaction(function () use ($request, $validated, $clientRequest, $visitPrice, $laboratoryId, $pharmacyId) {
+        // The patient pays what the lines and the fee add up to, whatever the browser sent.
+        $total = (float) $visitPrice + collect($request->offer_lines)->sum(
+            fn ($line) => $line['price'] * ($isLab ? 1 : ($line['quantity'] ?? 1)));
+
+        $offer = DB::transaction(function () use ($request, $total, $clientRequest, $visitPrice, $laboratoryId, $pharmacyId) {
             $offer = Offer::create([
                 'client_request_id' => $clientRequest->id,
                 'request_type' => $clientRequest->type,
-                'total_price' => $validated['total_price'],
+                'total_price' => $total,
                 'visit_price' => $visitPrice,
                 'insurance_supported' => $request->boolean('insurance_supported'),
                 'user_id' => auth()->id(),
@@ -248,8 +256,34 @@ class OfferController extends Controller
         return redirect()->route('admin.client-requests.index')->with('success', $successMessage);
     }
 
+    /** Why this provider cannot offer on the request (any more), or null when they can. */
+    private function closedReason(ClientRequest $clientRequest, $pharmacyId, $laboratoryId): ?string
+    {
+        $ar = app()->getLocale() === 'ar';
+
+        if ($clientRequest->status !== 'pending') {
+            return $ar ? 'هذا الطلب لم يعد متاحًا لتقديم عروض.' : 'This request is no longer open for offers.';
+        }
+
+        // An admin opening the form has not picked a provider yet.
+        $alreadyOffered = ($pharmacyId || $laboratoryId) && Offer::where('client_request_id', $clientRequest->id)
+            ->when($pharmacyId, fn ($q) => $q->where('pharmacy_id', $pharmacyId))
+            ->when($laboratoryId, fn ($q) => $q->where('laboratory_id', $laboratoryId))
+            ->whereIn('status', $laboratoryId ? ['pending', 'accepted'] : ['pending', 'accepted', 'cancelled'])
+            ->exists();
+
+        return $alreadyOffered
+            ? ($ar ? 'لقد قدّمت عرضًا على هذا الطلب بالفعل.' : 'You have already sent an offer on this request.')
+            : null;
+    }
+
     public function show(Offer $offer)
     {
+        $user = auth()->user();
+        abort_unless($user->is_admin
+            || ($user->pharmacy_id && (int) $offer->pharmacy_id === (int) $user->pharmacy_id)
+            || ($user->laboratory_id && (int) $offer->laboratory_id === (int) $user->laboratory_id), 403);
+
         $offer->load([
             'request.client',
             'request.lines.medicine',

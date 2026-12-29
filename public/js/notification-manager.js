@@ -144,8 +144,10 @@ class NotificationManager {
         }
 
         const isAr = (document.documentElement.lang || '').startsWith('ar') || document.documentElement.getAttribute('dir') === 'rtl';
-        const title = isAr ? (notification.title_ar || notification.title) : (notification.title_en || notification.title);
-        const message = isAr ? (notification.message_ar || notification.message || notification.body) : (notification.message_en || notification.message || notification.body);
+        // Names in here were typed by users: never let them run as HTML in the toast.
+        const escape = (text) => { const el = document.createElement('div'); el.textContent = text || ''; return el.innerHTML; };
+        const title = escape(isAr ? (notification.title_ar || notification.title) : (notification.title_en || notification.title));
+        const message = escape(isAr ? (notification.message_ar || notification.message || notification.body) : (notification.message_en || notification.message || notification.body));
         const data = notification.data || {};
 
         // Play sound if enabled in UserConfig

@@ -7,8 +7,10 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\LocaleController;
 use App\Models\Offer;
+use App\Models\Client;
 use App\Models\ClientRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 Route::get('/', App\Http\Controllers\WelcomeController::class)->name('welcome');
 
@@ -114,7 +116,7 @@ Route::get('/service-provider/register', [App\Http\Controllers\Auth\ServiceProvi
 Route::get('/service-provider/register/{type}', [App\Http\Controllers\Auth\ServiceProviderRegisterController::class, 'create'])->name('service-provider.register.create');
 Route::post('/service-provider/register/{type}', [App\Http\Controllers\Auth\ServiceProviderRegisterController::class, 'store'])->name('service-provider.register.store');
 
-Route::prefix('nurse')->name('nurse.')->middleware(['auth'])->group(function () {
+Route::prefix('nurse')->name('nurse.')->middleware(['auth', 'active'])->group(function () {
 
     Route::get('offers', [NurseOfferController::class, 'index'])->name('offers.index');
     Route::get('offers/create', [NurseOfferController::class, 'create'])->name('offers.create');
@@ -132,10 +134,11 @@ Route::prefix('nurse')->name('nurse.')->middleware(['auth'])->group(function () 
     Route::post('support-tickets', [App\Http\Controllers\NurseSupportTicketController::class, 'store'])->name('support-tickets.store');
     Route::get('support-tickets/history', [App\Http\Controllers\NurseSupportTicketController::class, 'index'])->name('support-tickets.index');
     });
-Route::resource('nurses', App\Http\Controllers\NurseController::class);
+// A nurse edits their own profile (admins use admin.nurses.*).
+Route::resource('nurses', App\Http\Controllers\NurseController::class)->only(['edit', 'update'])->middleware(['auth', 'active']);
 
 // Nurse routes
-Route::middleware('auth')->prefix('nurse')->name('nurse.')->group(function () {
+Route::middleware(['auth', 'active'])->prefix('nurse')->name('nurse.')->group(function () {
 	Route::resource('offers', \App\Http\Controllers\NurseOfferController::class)->except(['show']);
 });
 // Client Dashboard
@@ -155,6 +158,7 @@ Route::middleware('auth:client')->prefix('client')->name('client.')->group(funct
     Route::get('/requests/pharmacy-lab/{clientRequest}/edit', [App\Http\Controllers\ClientMyRequestsController::class, 'editClientRequest'])->name('requests.pharmacy-lab.edit');
     Route::put('/requests/pharmacy-lab/{clientRequest}', [App\Http\Controllers\ClientMyRequestsController::class, 'updateClientRequest'])->name('requests.pharmacy-lab.update');
     Route::delete('/requests/pharmacy-lab/{clientRequest}', [App\Http\Controllers\ClientMyRequestsController::class, 'destroyClientRequest'])->name('requests.pharmacy-lab.destroy');
+    Route::post('/requests/pharmacy-lab/{clientRequest}/repeat', [App\Http\Controllers\ClientMyRequestsController::class, 'repeatClientRequest'])->name('requests.pharmacy-lab.repeat');
     Route::delete('/requests/nurse/{home_nurse_request}', [App\Http\Controllers\ClientMyRequestsController::class, 'destroyNurseRequest'])->name('requests.nurse.destroy');
     Route::get('/requests/clinic/{appointment}', [App\Http\Controllers\ClientMyRequestsController::class, 'showAppointment'])->name('requests.clinic.show');
     Route::get('/requests/clinic/{appointment}/edit', [App\Http\Controllers\ClientMyRequestsController::class, 'editAppointment'])->name('requests.clinic.edit');
@@ -194,6 +198,7 @@ Route::middleware('auth:client')->prefix('client')->name('client.')->group(funct
     Route::get('/offers/get', [App\Http\Controllers\ClientOfferController::class, 'getOffers'])->name('offers.get');
     Route::put('/offers/{offer}/accept', [App\Http\Controllers\ClientOfferController::class, 'accept'])->name('offers.accept');
     Route::put('/offers/{offer}/reject', [App\Http\Controllers\ClientOfferController::class, 'reject'])->name('offers.reject');
+    Route::put('/orders/{order}/cancel', [App\Http\Controllers\ClientOrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('/offers/direct', [App\Http\Controllers\ClientOfferController::class, 'createDirectOffer'])->name('offers.direct');
 
     // Addresses
@@ -285,23 +290,29 @@ Route::middleware(['auth', 'doctor'])->prefix('doctor')->name('doctor.')->group(
 });
 
 // Offer routes — pharmacy / lab staff (and admins) only. They were open to guests.
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/admin/offers/create/{request}', [OfferController::class, 'create'])->name('offers.create');
     Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
     Route::get('/offers/{offer}', [OfferController::class, 'show'])->name('offers.show');
-
-    // AJAX: a request's prescription images. Staff only — these are patients' medical documents.
-    Route::get('/api/client-requests/{id}/images', function ($id) {
-        $request = ClientRequest::find($id);
-        return response()->json(['images' => $request?->images ?? []]);
-    });
 });
 
-Route::get('/api/client-requests/{id}/lines', function ($id) {
-    $request = ClientRequest::with('lines.medicine')->find($id);
-    if (!$request) {
-        return response()->json(['lines' => []]);
-    }
+// AJAX: a request's prescription images and medicines. These are health data: the
+// patient, admins, and providers the request concerns only.
+$visibleRequest = function ($id) {
+    $request = ClientRequest::with('lines.medicine')->findOrFail($id);
+    $user = Auth::user();
+    abort_unless($user instanceof Client
+        ? (int) $request->client_id === (int) $user->id
+        : $request->visibleToStaff($user), 403);
+
+    return $request;
+};
+
+Route::get('/api/client-requests/{id}/images', fn ($id) => response()->json(['images' => $visibleRequest($id)->images ?? []]))
+    ->middleware('auth:web,client,sanctum');
+
+Route::get('/api/client-requests/{id}/lines', function ($id) use ($visibleRequest) {
+    $request = $visibleRequest($id);
 
     $lines = $request->lines->map(function ($line) {
         return [
@@ -313,16 +324,11 @@ Route::get('/api/client-requests/{id}/lines', function ($id) {
     })->toArray();
 
     return response()->json(['lines' => $lines]);
-});
-
-// Laboratory routes
-Route::get('/admin/laboratories/create', [App\Http\Controllers\LaboratoryController::class, 'create'])->name('laboratories.create');
-Route::get('/admin/laboratories/{laboratory}/edit', [App\Http\Controllers\LaboratoryController::class, 'edit'])->name('laboratories.edit');
-Route::put('/admin/laboratories/{laboratory}', [App\Http\Controllers\LaboratoryController::class, 'update'])->name('laboratories.update');
+})->middleware('auth:web,client,sanctum');
 
 // Laboratory Dashboard (for laboratory owners)
 // Laboratory Dashboard Routes
-Route::middleware('auth')->prefix('laboratory')->name('laboratories.')->group(function () {
+Route::middleware(['auth', 'active'])->prefix('laboratory')->name('laboratories.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\LaboratoryDashboardController::class, 'index'])->name('dashboard');
 
     Route::post('/offers/{offer}/mark-paid', [App\Http\Controllers\LaboratoryOfferController::class, 'markAsPaid'])->name('offers.mark-paid');
@@ -366,28 +372,48 @@ Route::middleware(['auth', 'clinic_staff'])->prefix('clinic')->name('clinic.')->
 });
 
 // Pharmacy Dashboard Routes
-Route::middleware('auth')->prefix('pharmacy')->name('pharmacies.')->group(function () {
+Route::middleware(['auth', 'active'])->prefix('pharmacy')->name('pharmacies.')->group(function () {
 	Route::get('/dashboard', [App\Http\Controllers\PharmacyDashboardController::class, 'index'])->name('dashboard');
 	// Requests
 	Route::get('/requests', [App\Http\Controllers\PharmacyRequestController::class, 'index'])->name('requests.index');
 	// Offers
 	Route::get('/offers', [App\Http\Controllers\PharmacyOfferController::class, 'index'])->name('offers.index');
 	Route::get('/offers/accepted', [App\Http\Controllers\PharmacyOfferController::class, 'accepted'])->name('offers.accepted');
+	Route::put('/offers/{offer}/withdraw', [App\Http\Controllers\PharmacyOfferController::class, 'withdraw'])->name('offers.withdraw');
 	// Orders
 	Route::get('/orders', [App\Http\Controllers\PharmacyOrderController::class, 'index'])->name('orders.index');
 	Route::put('/orders/{order}/status', [App\Http\Controllers\PharmacyOrderController::class, 'updateStatus'])->name('orders.update-status');
 	Route::put('/orders/{order}/mark-paid', [App\Http\Controllers\PharmacyOrderController::class, 'markPaid'])->name('orders.mark-paid');
+	Route::put('/orders/{order}/cancel', [App\Http\Controllers\PharmacyOrderController::class, 'cancel'])->name('orders.cancel');
+	Route::put('/orders/{order}/settle-cash', [App\Http\Controllers\PharmacyOrderController::class, 'settleCash'])->name('orders.settle-cash');
+	Route::put('/orders/{order}/release-delivery', [App\Http\Controllers\PharmacyOrderController::class, 'releaseDelivery'])->name('orders.release-delivery');
 	// Pharmacy Profile
 	Route::get('/profile/edit', [App\Http\Controllers\PharmacyProfileController::class, 'edit'])->name('profile.edit');
 	Route::put('/profile/{pharmacy}', [App\Http\Controllers\PharmacyProfileController::class, 'update'])->name('profile.update');
 });
 
+// Delivery people: take pharmacy orders, collect, deliver, bring the cash back.
+Route::middleware(['auth', 'active'])->prefix('delivery')->name('delivery.')->group(function () {
+    Route::get('/orders', [App\Http\Controllers\DeliveryController::class, 'index'])->name('orders.index');
+    Route::put('/orders/{order}/take', [App\Http\Controllers\DeliveryController::class, 'take'])->name('orders.take');
+    Route::put('/orders/{order}/release', [App\Http\Controllers\DeliveryController::class, 'release'])->name('orders.release');
+    Route::put('/orders/{order}/status', [App\Http\Controllers\DeliveryController::class, 'updateStatus'])->name('orders.update-status');
+});
+
+// Test offers: the one admin page labs also use, each for its own offers.
+Route::middleware(['auth', 'active', 'admin:laboratory'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/medical-test-offers/data', [App\Http\Controllers\Admin\MedicalTestOfferController::class, 'data'])->name('medical-test-offers.data');
+    Route::resource('medical-test-offers', App\Http\Controllers\Admin\MedicalTestOfferController::class);
+});
+
 // Admin routes (Blade-based admin panel)
 Route::middleware([
     'auth',
+    'active',
     \App\Http\Middleware\RedirectLaboratoryOwner::class,
     \App\Http\Middleware\RedirectPharmacyOwner::class,
     \App\Http\Middleware\RedirectClinicStaff::class,
+    'admin',
 ])->prefix('admin')->name('admin.')->group(function () {
     // Redirect /admin to /admin/dashboard
     Route::get('/', function () {
@@ -454,6 +480,10 @@ Route::middleware([
 
     // The "Try it free" invitation on the public site: whether to show it and
     // which demo deployment it points at.
+    // What patients see of the pharmacy in offers
+    Route::get('/offer-settings', [App\Http\Controllers\Admin\OfferSettingsController::class, 'edit'])->name('offer-settings.edit');
+    Route::put('/offer-settings', [App\Http\Controllers\Admin\OfferSettingsController::class, 'update'])->name('offer-settings.update');
+
     Route::get('/demo-invite', [App\Http\Controllers\Admin\DemoInviteController::class, 'edit'])->name('demo-invite.edit');
     Route::put('/demo-invite', [App\Http\Controllers\Admin\DemoInviteController::class, 'update'])->name('demo-invite.update');
 
@@ -477,10 +507,6 @@ Route::middleware([
 
     // Offers
     Route::resource('offers', App\Http\Controllers\Admin\OfferController::class);
-
-    // Medical Test Offers
-    Route::get('/medical-test-offers/data', [App\Http\Controllers\Admin\MedicalTestOfferController::class, 'data'])->name('medical-test-offers.data');
-    Route::resource('medical-test-offers', App\Http\Controllers\Admin\MedicalTestOfferController::class);
 
     // Bonus Points
     Route::get('/bonus-points', [App\Http\Controllers\Admin\BonusPointController::class, 'index'])->name('bonus-points.index');

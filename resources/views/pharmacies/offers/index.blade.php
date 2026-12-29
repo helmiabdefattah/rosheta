@@ -26,9 +26,22 @@
 					<tr>
 						<td class="px-6 py-3 text-sm text-slate-800" data-label="{{ $l ? 'الطلب' : 'Request' }}">#{{ $offer->client_request_id }}</td>
 						<td class="px-6 py-3 text-sm text-slate-700" data-label="{{ $l ? 'العميل' : 'Client' }}">{{ $offer->request?->client?->name ?? 'N/A' }}</td>
-						<td class="px-6 py-3 text-sm font-semibold" data-label="{{ $l ? 'الإجمالي' : 'Total' }}">{{ number_format($offer->total_price, 2) }}</td>
+						<td class="px-6 py-3 text-sm font-semibold" data-label="{{ $l ? 'الإجمالي' : 'Total' }}"><div>{{ number_format($offer->total_price, 2) }}
+							<details class="text-xs font-normal text-slate-600">
+								<summary class="cursor-pointer py-1">{{ $l ? 'المحتويات' : 'Items' }} ({{ $offer->lines->count() }}) ▾</summary>
+								@foreach($offer->lines as $line)
+									<div><bdi>{{ $line->medicine->name ?? '—' }}</bdi> — {{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }} × {{ number_format((float) $line->price, 2) }}</div>
+								@endforeach
+							</details></div></td>
 						<td class="px-6 py-3" data-label="{{ $l ? 'الحالة' : 'Status' }}">
-							<span class="px-2 py-1 text-xs rounded-full bg-slate-100 text-slate-800">{{ ucfirst($offer->status) }}</span>
+							<span class="px-2 py-1 text-xs rounded-full {{ ['pending' => 'bg-amber-100 text-amber-800', 'accepted' => 'bg-green-100 text-green-800', 'cancelled' => 'bg-red-100 text-red-800'][$offer->status] ?? 'bg-slate-100 text-slate-800' }}">{{ $offer->status_label }}</span>
+							@if($offer->status === 'pending')
+								<form method="POST" action="{{ route('pharmacies.offers.withdraw', $offer) }}" class="inline-block ms-2" onsubmit="return confirm(@js($l ? 'سحب هذا العرض؟ يمكنك إرسال عرض جديد بعدها.' : 'Withdraw this offer? You can send a new one afterwards.'));">
+									@csrf
+									@method('PUT')
+									<button type="submit" class="px-3 py-2 text-xs font-medium text-red-600 hover:underline">{{ $l ? 'سحب العرض' : 'Withdraw' }}</button>
+								</form>
+							@endif
 						</td>
 					</tr>
 				@endforeach

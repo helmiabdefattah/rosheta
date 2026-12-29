@@ -1,21 +1,7 @@
 @php
     $isAr = app()->getLocale() === 'ar';
     $cur = $isAr ? 'ج.م' : 'EGP';
-    // Statuses in the reader's language (they were shown as raw English codes).
-    $statusLabel = fn ($s) => [
-        'pending' => $isAr ? 'بانتظار العروض' : 'Waiting for offers',
-        'confirmed' => $isAr ? 'تم التأكيد' : 'Confirmed',
-        'completed' => $isAr ? 'مكتمل' : 'Completed',
-        'approved' => $isAr ? 'مقبول' : 'Approved',
-        'accepted' => $isAr ? 'مقبول' : 'Accepted',
-        'rejected' => $isAr ? 'مرفوض' : 'Rejected',
-        'cancelled' => $isAr ? 'ملغي' : 'Cancelled',
-    ][$s] ?? ucfirst((string) $s);
-    $offerStatusLabel = fn ($s) => $s === 'pending' ? ($isAr ? 'بانتظار ردك' : 'Awaiting your reply') : $statusLabel($s);
-    $unitLabel = fn ($u) => $isAr ? ([
-        'box' => 'علبة', 'strip' => 'شريط', 'strips' => 'شريط', 'tablet' => 'قرص', 'capsule' => 'كبسولة', 'bottle' => 'زجاجة',
-        'pack' => 'عبوة', 'piece' => 'قطعة', 'tube' => 'أنبوبة', 'vial' => 'فيال', 'ampoule' => 'أمبول', 'sachet' => 'كيس',
-    ][$u] ?? $u) : $u;
+    $offerStatusLabel = fn ($s) => $s === 'pending' ? ($isAr ? 'بانتظار ردك' : 'Awaiting your reply') : (new \App\Models\Offer(['status' => $s]))->status_label;
 @endphp
 @if($offersByRequest->count() > 0)
     <div class="space-y-6">
@@ -58,7 +44,7 @@
                             </p>
                         </div>
                         <span class="status-badge status-{{ $request->status }} self-start md:self-auto">
-                            {{ $statusLabel($request->status) }}
+                            {{ $request->status_label }}
                         </span>
                     </div>
                 </div>
@@ -96,6 +82,9 @@
                                             {{ $offer->laboratory_id
                                                 ? ($offer->laboratory->name ?? '—')
                                                 : ($offer->pharmacy->name ?? '—') }}
+                                            @if(! $offer->laboratory_id && ! $offer->pharmacy_id)
+                                                <span class="text-xs text-gray-500">({{ $isAr ? 'يظهر الاسم ورقم الهاتف بعد قبول العرض' : 'name and phone appear after you accept' }})</span>
+                                            @endif
                                         </p>
                                         @if($request->insuranceCompany)
                                             <p class="mt-1">
@@ -165,7 +154,7 @@
                                                             <div class="flex items-start justify-between gap-3">
                                                                 <span class="min-w-0">• <bdi>{{ $line->medicine->name ?? '—' }}</bdi></span>
                                                                 <span class="shrink-0 text-end whitespace-nowrap">
-                                                                    <span class="text-xs text-gray-500">{{ $line->quantity }} {{ $unitLabel($line->unit) }} × {{ number_format($line->price ?? 0, 2) }}</span>
+                                                                    <span class="text-xs text-gray-500">{{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }} × {{ number_format($line->price ?? 0, 2) }}</span>
                                                                     <span class="block font-medium text-gray-800">{{ number_format(($line->price ?? 0) * max(1, (int) $line->quantity), 2) }} {{ $cur }}</span>
                                                                 </span>
                                                             </div>

@@ -9,8 +9,10 @@ use App\Models\ClientAddress;
 use App\Models\ClientRequest;
 use App\Models\MedicalTest;
 use App\Models\Medicine;
+use App\Models\Pharmacy;
 use App\Models\User;
 use App\Notifications\NewClientRequestNotification;
+use App\Services\NewRequestNotifier;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +55,6 @@ class ClientRequestController extends Controller
 
         $perPage = $request->get('per_page', 15);
         $requests = $query->paginate($perPage);
-//dd($requests);
         return ClientRequestResource::collection($requests)
             ->additional([
                 'message' => 'Client requests retrieved successfully',
@@ -64,6 +65,7 @@ class ClientRequestController extends Controller
      */
     public function store(Request $request)
     {
+        $this->decodeJson($request, 'lines');
         $validated = $request->validate([
             'client_address_id' => ['required', 'exists:client_addresses,id'],
 
@@ -73,7 +75,10 @@ class ClientRequestController extends Controller
             'high_blood_pressure' => 'required',
             'note' => ['nullable', 'string'],
 
-            'lines' => 'nullable',
+            // Send the request to this pharmacy only; without it every pharmacy can offer.
+            'pharmacy_id' => ['nullable', Rule::exists('pharmacies', 'id')->where('is_active', true)],
+
+            'lines' => 'nullable|array',
             'lines.*.medicine_id' => ['required_with:lines', 'exists:medicines,id'],
             'lines.*.quantity' => ['required_with:lines', 'integer', 'min:1'],
             'lines.*.unit' => ['required_with:lines', Rule::in(['box', 'strips', 'bottle', 'pack', 'piece', 'tablet', 'capsule', 'vial', 'ampoule'])],
@@ -108,9 +113,8 @@ class ClientRequestController extends Controller
             $imageNames = [];
             if ($request->hasFile('images')) {
                 foreach ($request->file('images') as $file) {
-                    $filename = $file->getClientOriginalName(); // just the file name with extension
-                    $file->storeAs('requests', $filename, 'public'); // store in storage/app/public/requests
-                    $imageNames[] = $filename;
+                    // A random name: two patients both send "image.jpg".
+                    $imageNames[] = basename($file->store('requests', 'public'));
                 }
             }
 
@@ -124,47 +128,25 @@ class ClientRequestController extends Controller
                 'note' => $validated['note'] ?? null,
                 'status' => 'pending', // new requests always start open; only providers move them on
                 'images' => $imageNames, // store array of file names
-                'type' => 'medicine'
+                'type' => 'medicine',
+                'model_type' => empty($validated['pharmacy_id']) ? null : Pharmacy::class,
+                'model_id' => $validated['pharmacy_id'] ?? null,
             ]);
 
             // Save request lines if provided
             if (!empty($validated['lines'])) {
-                // Decode the JSON string to array
-                $linesArray = json_decode($validated['lines'], true);
-
-                // Check if decoding was successful
-                if (json_last_error() === JSON_ERROR_NONE && is_array($linesArray)) {
-                    $linesPayload = collect($linesArray)->map(fn($line) => [
-                        'medicine_id' => $line['medicine_id'],
-                        'quantity' => $line['quantity'],
-                        'unit' => $line['unit'],
-                    ])->toArray();
-
-                    $requestModel->lines()->createMany($linesPayload);
-                } else {
-                    // Handle JSON decode error
-                    throw new \Exception('Invalid lines format. Expected valid JSON array.');
-                }
+                $requestModel->lines()->createMany(collect($validated['lines'])->map(fn ($line) => [
+                    'item_type' => 'medicine',
+                    'medicine_id' => $line['medicine_id'],
+                    'quantity' => $line['quantity'],
+                    'unit' => $line['unit'],
+                ])->all());
             }
 
             return $requestModel->load(['address.city', 'address.area', 'lines.medicine', 'client']);
         });
 
-        // Notify related pharmacies (same city)
-        try {
-            if (true || ($created->address && $created->address->city_id)) {
-                $pharmacyUsers = User::whereNotNull('pharmacy_id')
-                    ->whereHas('pharmacy.area', function($q) use($created) {
-                        // $q->where('city_id', $created->address->city_id);
-                    })->get();
-                
-                if ($pharmacyUsers->count() > 0) {
-                    Notification::send($pharmacyUsers, new NewClientRequestNotification($created));
-                }
-            }
-        } catch (\Exception $e) {
-            \Log::error('Notification failed for new client request: ' . $e->getMessage());
-        }
+        NewRequestNotifier::pharmacies($created);
 
         return (new ClientRequestResource($created))
             ->additional([
@@ -175,6 +157,7 @@ class ClientRequestController extends Controller
     }
     public function test_requests(Request $request)
     {
+        $this->decodeJson($request, 'tests');
         $validated = $request->validate([
             'client_address_id' => ['nullable', 'exists:client_addresses,id'],
 
@@ -184,9 +167,9 @@ class ClientRequestController extends Controller
             'high_blood_pressure' => 'required',
             'note' => ['nullable', 'string'],
 
-            'tests' => 'nullable',
+            'tests' => 'nullable|array',
             'type' => 'required|in:test,radiology',
-            'tests.*.medical_test_id' => ['required_with:testLines', 'exists:medicalTests,id'],
+            'tests.*.test_id' => ['required', 'exists:medical_tests,id'],
 
             'images' => ['nullable', 'array'],
             'images.*' => ['nullable', 'file', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:5120'], // 5MB max
@@ -217,9 +200,8 @@ class ClientRequestController extends Controller
             $imageNames = [];
             if ($request->hasFile('images')) {
                 foreach ($request->file('images') as $file) {
-                    $filename = $file->getClientOriginalName(); // just the file name with extension
-                    $file->storeAs('requests', $filename, 'public'); // store in storage/app/public/requests
-                    $imageNames[] = $filename;
+                    // A random name: two patients both send "image.jpg".
+                    $imageNames[] = basename($file->store('requests', 'public'));
                 }
             }
 
@@ -238,23 +220,11 @@ class ClientRequestController extends Controller
 
             // Save request lines if provided
             if (!empty($validated['tests'])) {
-                // Decode the JSON string to array
-                $linesArray = json_decode($validated['tests'], true);
-
-                // Check if decoding was successful
-                if (json_last_error() === JSON_ERROR_NONE && is_array($linesArray)) {
-                    $linesPayload = collect($linesArray)->map(fn($line) => [
-                        'medical_test_id' => $line['test_id'],
-                        'quantity' => 1,
-                        'item_type'=>$validated['type']
-
-                    ])->toArray();
-
-                    $requestModel->testLines()->createMany($linesPayload);
-                } else {
-                    // Handle JSON decode error
-                    throw new \Exception('Invalid lines format. Expected valid JSON array.');
-                }
+                $requestModel->testLines()->createMany(collect($validated['tests'])->map(fn ($line) => [
+                    'medical_test_id' => $line['test_id'],
+                    'quantity' => 1,
+                    'item_type' => $validated['type'],
+                ])->all());
             }
 
             return $requestModel->load(['address.city', 'address.area', 'testLines.medicalTest', 'client']);
@@ -291,6 +261,14 @@ class ClientRequestController extends Controller
             ->response()
             ->setStatusCode(201);
     }
+    /** The app sends lines as a JSON string next to the images; turn it into an array to validate. */
+    private function decodeJson(Request $request, string $key): void
+    {
+        if (is_string($request->input($key))) {
+            $request->merge([$key => json_decode($request->input($key), true) ?? $request->input($key)]);
+        }
+    }
+
     public function medicineList()
     {
         // Return only selected fields

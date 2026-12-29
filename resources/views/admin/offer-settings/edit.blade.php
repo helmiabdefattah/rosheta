@@ -1,0 +1,39 @@
+@extends('admin.layouts.admin')
+
+@php($ar = app()->getLocale() === 'ar')
+
+@section('title', $ar ? 'إعدادات العروض' : 'Offer Settings')
+@section('page-title', $ar ? 'إعدادات العروض' : 'Offer Settings')
+@section('page-description', $ar ? 'ما يراه المريض عن الصيدلية في العروض' : 'What patients see about the pharmacy in offers')
+
+@section('content')
+@if(session('success'))
+    <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+        <p class="text-sm text-green-800">{{ session('success') }}</p>
+    </div>
+@endif
+
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 max-w-2xl">
+    <form method="POST" action="{{ route('admin.offer-settings.update') }}" class="p-6 space-y-6">
+        @csrf
+        @method('PUT')
+
+        <label class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" name="hide_pharmacy" value="1" @checked($hidePharmacy)
+                   class="mt-1 h-5 w-5 text-primary focus:ring-primary border-gray-300 rounded">
+            <span>
+                <span class="block text-sm font-bold text-slate-900">{{ $ar ? 'إخفاء اسم الصيدلية وبيانات الاتصال في العروض' : 'Hide pharmacy name and contacts in offers' }}</span>
+                <span class="block text-xs text-slate-500 mt-1 leading-relaxed">
+                    {{ $ar
+                        ? 'يقارن المريض بين الأسعار دون أن يعرف الصيدلية، ويظهر له الاسم ورقم الهاتف بعد قبول العرض. يشمل ذلك الموقع والتطبيق والإشعارات.'
+                        : 'Patients compare prices without knowing the pharmacy. Its name and phone appear once they accept the offer. Applies to the website, the app and notifications.' }}
+                </span>
+            </span>
+        </label>
+
+        <button type="submit" class="px-6 py-2.5 bg-primary text-white rounded-lg font-bold text-sm hover:bg-blue-700 transition-colors">
+            {{ $ar ? 'حفظ' : 'Save' }}
+        </button>
+    </form>
+</div>
+@endsection

@@ -10,6 +10,7 @@ use App\Notifications\OfferAcceptedNotification;
 use App\Notifications\OfferNotChosenNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * A patient accepting a pharmacy's or lab's offer — the one place this happens,
@@ -96,18 +97,18 @@ class OfferAcceptance
             self::notifyNotChosen($closed, OfferNotChosenNotification::REASON_OTHER_CHOSEN);
         }
 
+        if ($order->pharmacy_id) {
+            app(OrderWorkflow::class)->offerToDelivery($order);
+        }
+
         return $order->load('lines.medicine');
     }
 
     /** Tell the pharmacy / lab their offer won. A failed push never undoes the order. */
     private function notifyProvider(Offer $offer): void
     {
-        if (! $offer->user) {
-            return;
-        }
-
         try {
-            $offer->user->notify(new OfferAcceptedNotification($offer));
+            Notification::send($offer->providerUsers(), new OfferAcceptedNotification($offer));
         } catch (\Throwable $e) {
             Log::error('Failed to dispatch OfferAcceptedNotification', [
                 'offer_id' => $offer->id,
@@ -123,13 +124,8 @@ class OfferAcceptance
      */
     public static function notifyNotChosen(Offer $offer, string $reason): void
     {
-        $user = $offer->user;
-        if (! $user) {
-            return;
-        }
-
         try {
-            $user->notify(new OfferNotChosenNotification($offer, $reason));
+            Notification::send($offer->providerUsers(), new OfferNotChosenNotification($offer, $reason));
         } catch (\Throwable $e) {
             Log::error('Failed to dispatch OfferNotChosenNotification', [
                 'offer_id' => $offer->id,

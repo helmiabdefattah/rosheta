@@ -26,9 +26,15 @@
 					<tr>
 						<td class="px-6 py-3 text-sm text-slate-800" data-label="{{ $l ? 'الطلب' : 'Request' }}">#{{ $offer->client_request_id }}</td>
 						<td class="px-6 py-3 text-sm text-slate-700" data-label="{{ $l ? 'العميل' : 'Client' }}">{{ $offer->request?->client?->name ?? 'N/A' }}</td>
-						<td class="px-6 py-3 text-sm font-semibold" data-label="{{ $l ? 'الإجمالي' : 'Total' }}">{{ number_format($offer->total_price, 2) }}</td>
+						<td class="px-6 py-3 text-sm font-semibold" data-label="{{ $l ? 'الإجمالي' : 'Total' }}"><div>{{ number_format($offer->total_price, 2) }}
+							<details class="text-xs font-normal text-slate-600">
+								<summary class="cursor-pointer py-1">{{ $l ? 'المحتويات' : 'Items' }} ({{ $offer->lines->count() }}) ▾</summary>
+								@foreach($offer->lines as $line)
+									<div><bdi>{{ $line->medicine->name ?? '—' }}</bdi> — {{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }} × {{ number_format((float) $line->price, 2) }}</div>
+								@endforeach
+							</details></div></td>
 						<td class="px-6 py-3" data-label="{{ $l ? 'الحالة' : 'Status' }}">
-							<span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">{{ ucfirst($offer->status) }}</span>
+							<span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">{{ $offer->status_label }}</span>
 						</td>
 					</tr>
 				@endforeach

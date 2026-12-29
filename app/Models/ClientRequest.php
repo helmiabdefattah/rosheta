@@ -89,6 +89,51 @@ class ClientRequest extends Model
         return $this->lines()->with(['medicine', 'medicalTest'])->get();
     }
 
+    /** Open medicine requests this pharmacy can still offer on. */
+    public function scopeOpenToPharmacy($query, int $pharmacyId)
+    {
+        return $query->where('type', 'medicine')
+            ->where('status', 'pending')
+            ->where(fn ($q) => $q
+                ->where(fn ($own) => $own->where('model_type', Pharmacy::class)->where('model_id', $pharmacyId))
+                ->orWhere(fn ($all) => $all->whereNull('model_type')->whereNull('model_id')))
+            // Declined or withdrawn offers may be replaced by a better one.
+            ->whereDoesntHave('offers', fn ($q) => $q->where('pharmacy_id', $pharmacyId)
+                ->whereIn('status', ['pending', 'accepted', 'cancelled']));
+    }
+
+    /**
+     * Requests hold health data: only admins, and providers the request was open
+     * or sent to, or who already offered on it.
+     */
+    public function visibleToStaff(User $user): bool
+    {
+        if ($user->is_admin) {
+            return true;
+        }
+
+        [$column, $providerId, $class] = $user->pharmacy_id
+            ? ['pharmacy_id', $user->pharmacy_id, Pharmacy::class]
+            : ['laboratory_id', $user->laboratory_id, Laboratory::class];
+
+        if (! $providerId || ($this->type === 'medicine') !== ($column === 'pharmacy_id')) {
+            return false;
+        }
+
+        return $this->offers()->where($column, $providerId)->exists()
+            || ($this->status === 'pending' && ($this->model_id === null
+                || ($this->model_type === $class && (int) $this->model_id === (int) $providerId)));
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        $labels = app()->getLocale() === 'ar'
+            ? ['pending' => 'بانتظار العروض', 'confirmed' => 'تم التأكيد', 'completed' => 'مكتمل', 'approved' => 'مقبول', 'accepted' => 'مقبول', 'rejected' => 'مرفوض', 'cancelled' => 'ملغي', 'expired' => 'منتهي']
+            : ['pending' => 'Waiting for offers', 'expired' => 'Expired'];
+
+        return $labels[$this->status] ?? ucfirst((string) $this->status);
+    }
+
     // Accessor for images
     public function getImagesAttribute($value)
     {

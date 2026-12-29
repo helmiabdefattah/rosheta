@@ -31,8 +31,8 @@ class RegisterController extends Controller
                 return redirect()->route('laboratories.dashboard');
             }
             
-            // Redirect other users to admin dashboard
-            return redirect()->route('admin.dashboard');
+            // showLoginForm knows every other kind of user's dashboard
+            return redirect()->route('login');
         }
         
         $governorates = \App\Models\Governorate::where('is_active', true)

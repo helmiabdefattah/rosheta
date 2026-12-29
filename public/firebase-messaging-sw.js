@@ -44,7 +44,8 @@ if (firebaseConfig.apiKey) {
                 badge: '/images/mo-logo.png',
                 data: data,
                 vibrate: [200, 100, 200],
-                tag: data.type || 'generic'
+                // One per order / request: two new orders must not replace each other.
+                tag: [data.type || 'generic', data.order_id || data.offer_id || data.request_id || ''].join('-')
             };
 
             self.registration.showNotification(notificationTitle, notificationOptions);

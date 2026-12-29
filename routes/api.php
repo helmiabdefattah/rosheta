@@ -79,6 +79,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/offers/action', [OrderController::class, 'handleOffer']);
         Route::post('/offers/direct', [OfferController::class, 'createDirectOffer']);
         Route::get('/orders/{orderId}/track', [OrderController::class, 'trackOrder']);
+        Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel']);
         Route::get('/client-orders', [OfferController::class, 'clientOrders']);
 
         Route::get('/medicines', [ClientRequestController::class, 'medicineList']);

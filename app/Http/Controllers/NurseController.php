@@ -34,8 +34,16 @@ class NurseController extends Controller
 //        return view('admin.nurses.show', compact('nurse'));
 //    }
 
+    /** Nurses edit only their own profile; it includes the login's email and password. */
+    private function authorizeNurse(Nurse $nurse): void
+    {
+        $user = auth()->user();
+        abort_unless($nurse->user && ($user->is_admin || (int) $nurse->user_id === (int) $user->id), 403);
+    }
+
     public function edit(Nurse $nurse)
     {
+        $this->authorizeNurse($nurse);
         $nurse->load('user');
         $areas = Area::with('city.governorate')
             ->where('is_active', true)
@@ -46,6 +54,7 @@ class NurseController extends Controller
 
     public function update(Request $request, Nurse $nurse)
     {
+        $this->authorizeNurse($nurse);
         $user = $nurse->user;
 
         /** USER VALIDATION */
@@ -120,27 +129,6 @@ class NurseController extends Controller
                     ? 'تم تحديث بيانات التمريض'
                     : 'Nurse updated successfully'
             );
-    }
-
-    public function destroy(Nurse $nurse)
-    {
-        $user = $nurse->user;
-
-        DB::transaction(function () use ($nurse, $user) {
-            $nurse->delete();
-
-            if ($user) {
-                $user->clearMediaCollection('avatar');
-                $user->delete();
-            }
-        });
-
-        return back()->with(
-            'success',
-            app()->getLocale() === 'ar'
-                ? 'تم حذف التمريض'
-                : 'Nurse deleted successfully'
-        );
     }
 
     private function stringToArray(?string $value): ?array

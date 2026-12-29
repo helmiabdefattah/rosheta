@@ -44,12 +44,19 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
+            // Pharmacies call the delivery person on this number.
+            'phone_number' => 'nullable|required_if_accepted:is_delivery|string|max:20|unique:users,phone_number',
+            'is_delivery' => 'nullable|boolean',
             'pharmacy_id' => 'nullable|exists:pharmacies,id',
             'laboratory_id' => 'nullable|exists:laboratories,id',
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
-        User::create($validated);
+        $user = new User($validated);
+        $user->is_delivery = $request->boolean('is_delivery');
+        // A user made here who is not a delivery person and has no pharmacy or lab is a platform admin.
+        $user->is_admin = ! $user->is_delivery && empty($validated['pharmacy_id']) && empty($validated['laboratory_id']);
+        $user->save();
 
         return redirect()->route('admin.users.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تم إنشاء المستخدم بنجاح' : 'User created successfully');
@@ -71,6 +78,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
             'password' => 'nullable|string|min:8|confirmed',
+            'phone_number' => [$user->is_delivery ? 'required' : 'nullable', 'string', 'max:20', 'unique:users,phone_number,' . $user->id],
             'pharmacy_id' => 'nullable|exists:pharmacies,id',
             'laboratory_id' => 'nullable|exists:laboratories,id',
         ]);
@@ -83,6 +91,11 @@ class UserController extends Controller
 
         $validated['notification_sound'] = $request->has('notification_sound');
 
+        // Only delivery accounts are switched on and off here; pharmacies and labs have their own switch.
+        if ($user->is_delivery) {
+            $validated['is_active'] = $request->boolean('is_active');
+        }
+
         $user->update($validated);
 
         return redirect()->route('admin.users.index')
@@ -91,6 +104,13 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
+        // The orders would lose who holds them, or whose cash is still out.
+        if (\App\Models\Order::openForCourier($user)->exists()) {
+            return redirect()->route('admin.users.index')->with('error', app()->getLocale() === 'ar'
+                ? 'لا يمكن حذف المندوب وعنده طلبات لم تُسلَّم أو مبالغ لم تُسدَّد للصيدلية.'
+                : 'This delivery person still has orders to deliver or cash to hand over.');
+        }
+
         $user->delete();
 
         return redirect()->route('admin.users.index')

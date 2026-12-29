@@ -22,6 +22,15 @@ class OrderLine extends Model
         'price' => 'decimal:2',
     ];
 
+    /** Units as the reader says them. */
+    public static function unitLabel(?string $unit): string
+    {
+        return (app()->getLocale() === 'ar' ? [
+            'box' => 'علبة', 'strip' => 'شريط', 'strips' => 'شريط', 'tablet' => 'قرص', 'capsule' => 'كبسولة', 'bottle' => 'زجاجة',
+            'pack' => 'عبوة', 'piece' => 'قطعة', 'tube' => 'أنبوبة', 'vial' => 'فيال', 'ampoule' => 'أمبول', 'sachet' => 'كيس',
+        ][$unit] ?? null : null) ?? (string) $unit;
+    }
+
     public function order()
     {
         return $this->belongsTo(Order::class);

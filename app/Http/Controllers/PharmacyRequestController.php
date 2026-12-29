@@ -16,25 +16,10 @@ class PharmacyRequestController extends Controller
 		if (!$pharmacy) {
 			return redirect()->route('admin.dashboard')->with('error', __('You are not associated with any pharmacy.'));
 		}
-		$q = ClientRequest::query()
-			->where('type', 'medicine')
-			->where('status', 'pending')
-			->where(function($query) use ($pharmacy) {
-				// Show requests specifically for this pharmacy
-				$query->where(function($subQ) use ($pharmacy) {
-					$subQ->where('model_type', 'App\Models\Pharmacy')
-						 ->where('model_id', $pharmacy->id);
-				})
-				// OR show requests without specific provider (available to all)
-				->orWhere(function($subQ) {
-					$subQ->whereNull('model_type')
-						 ->whereNull('model_id');
-				});
-			})
+		$q = ClientRequest::openToPharmacy($pharmacy->id)
 			->with(['client', 'address.area.city.governorate', 'lines.medicine'])
-			->whereDoesntHave('offers', function ($qb) use ($pharmacy) {
-				$qb->where('pharmacy_id', $pharmacy->id);
-			})
+			// Requests sent to this pharmacy only come first.
+			->orderByRaw('model_id IS NULL')
 			->orderByDesc('created_at');
 
 		// Always show pending requests only for pharmacy view
@@ -49,7 +34,7 @@ class PharmacyRequestController extends Controller
 			});
 		}
 
-		$requests = $q->paginate(15);
+		$requests = $q->paginate(15)->withQueryString();
 		return view('pharmacies.requests.index', compact('requests', 'pharmacy'));
 	}
 }

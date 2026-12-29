@@ -57,12 +57,14 @@ class ClientRequestResource extends JsonResource
                     : collect()
             ),
 
-            'offers' => $this->offers
+            'offers' => $this->offers?->each->maskForPatient()
                 ? $this->offers->map(function ($offer) use ($isTestRequest) {
                     $data = [
                         'id' => $offer->id,
                         'status' => $offer->status,
                         'total_price' => $offer->total_price,
+                        'visit_price' => $offer->visit_price,
+                        'insurance_supported' => (bool) $offer->insurance_supported,
                         'created_at' => $offer->created_at?->toISOString(),
                     ];
 

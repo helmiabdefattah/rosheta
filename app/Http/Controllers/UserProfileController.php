@@ -17,7 +17,7 @@ class UserProfileController extends Controller
         $user = Auth::user();
         
         // Determine layout based on user type
-        $layout = 'admin.layouts.admin';
+        $layout = $user->is_delivery ? 'delivery.layout' : 'admin.layouts.admin';
         if ($user->laboratory_id) {
             $layout = 'laboratories.layouts.dashboard';
         } elseif ($user->pharmacy_id) {

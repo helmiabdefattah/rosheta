@@ -15,6 +15,8 @@ class Pharmacy extends Model
         static::saved(function (Pharmacy $pharmacy) {
             $pharmacy->syncLinkedUsersActiveState();
         });
+        // Its staff must not stay signed in as accounts with no pharmacy.
+        static::deleting(fn (Pharmacy $pharmacy) => User::where('pharmacy_id', $pharmacy->id)->update(['is_active' => false]));
     }
 
     /**

@@ -6,12 +6,14 @@
     // Status → pill tint and matching dot, defined once for both the mobile
     // cards and the desktop table below.
     $statusColors = [
-        'pending'    => 'bg-yellow-100 text-yellow-800',
+        'preparing'  => 'bg-yellow-100 text-yellow-800',
+        'cancelled'  => 'bg-red-100 text-red-800',
         'delivered'  => 'bg-green-100 text-green-800',
         'delivering' => 'bg-blue-100 text-blue-800',
     ];
     $statusDots = [
-        'pending'    => 'bg-yellow-500',
+        'preparing'  => 'bg-yellow-500',
+        'cancelled'  => 'bg-red-500',
         'delivered'  => 'bg-green-500',
         'delivering' => 'bg-blue-500',
     ];
@@ -61,7 +63,7 @@
                             <p class="text-lg font-bold text-slate-900">#{{ $order->id }}</p>
                         </div>
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full {{ $statusColor }}">
-                            <span class="w-1.5 h-1.5 rounded-full {{ $statusDot }}"></span>{{ ucfirst($order->status) }}
+                            <span class="w-1.5 h-1.5 rounded-full {{ $statusDot }}"></span>{{ $order->status_label }}
                         </span>
                     </div>
                     <dl class="space-y-2 text-sm">
@@ -122,7 +124,7 @@
                             <td class="px-4 py-3 text-sm text-slate-700 max-w-xs truncate" title="{{ $provider }}">{{ $provider }}</td>
                             <td class="px-4 py-3 text-sm">
                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full {{ $statusColor }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $statusDot }}"></span>{{ ucfirst($order->status) }}
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $statusDot }}"></span>{{ $order->status_label }}
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-sm text-slate-800 font-medium">

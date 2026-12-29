@@ -72,6 +72,8 @@ class NotificationController extends Controller
             $layout = 'doctor.layouts.dashboard';
         } elseif ($user->laboratory_id) {
             $layout = 'laboratories.layouts.dashboard';
+        } elseif ($user->is_delivery) {
+            $layout = 'delivery.layout';
         } elseif ($user->pharmacy_id) {
             $layout = 'pharmacies.layouts.dashboard';
         } elseif ($user->nurse_id || (method_exists($user, 'nurse') && $user->nurse()->exists())) {

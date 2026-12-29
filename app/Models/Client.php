@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Client extends Authenticatable
 {
+    use Concerns\OwnsDeviceTokens;
     use HasFactory, HasApiTokens, Notifiable;
 
     protected $fillable = [

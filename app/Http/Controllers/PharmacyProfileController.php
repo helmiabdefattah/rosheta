@@ -21,10 +21,9 @@ class PharmacyProfileController extends Controller
                 ->with('error', app()->getLocale() === 'ar' ? 'أنت غير مرتبط بأي صيدلية.' : 'You are not associated with any pharmacy.');
         }
 
-        $users = User::all();
         $areas = Area::with('city.governorate')->where('is_active', true)->get();
 
-        return view('pharmacies.profile.edit', compact('pharmacy', 'users', 'areas'));
+        return view('pharmacies.profile.edit', compact('pharmacy', 'areas'));
     }
 
     public function update(Request $request, Pharmacy $pharmacy)
@@ -37,7 +36,6 @@ class PharmacyProfileController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'user_id' => 'nullable|exists:users,id',
             'phone' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string',
@@ -46,10 +44,8 @@ class PharmacyProfileController extends Controller
             'lng' => 'nullable|numeric',
             'license_number' => 'nullable|string|max:255',
             'pharmacist_name' => 'nullable|string|max:255',
-            'pharmacist_license' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp,pdf|max:5120',
             'opening_time' => 'nullable|date_format:H:i',
             'closing_time' => 'nullable|date_format:H:i',
-            'is_active' => 'boolean',
             'notes' => 'nullable|string',
         ]);
 

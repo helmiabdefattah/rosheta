@@ -1,16 +1,3 @@
-@php
-	$statusLabels = [
-		'preparing' => app()->getLocale() === 'ar' ? 'قيد التحضير' : 'Preparing',
-		'delivering' => app()->getLocale() === 'ar' ? 'قيد التوصيل' : 'Delivering',
-		'delivered' => app()->getLocale() === 'ar' ? 'تم التوصيل' : 'Delivered',
-	];
-	$statusColors = [
-		'preparing' => 'bg-yellow-100 text-yellow-800',
-		'delivering' => 'bg-blue-100 text-blue-800',
-		'delivered' => 'bg-green-100 text-green-800',
-	];
-@endphp
-
 <tr class="hover:bg-gray-50">
 	<td class="px-4 py-3 text-sm text-gray-700">
 		<span class="font-semibold">#{{ $order->id }}</span>
@@ -30,8 +17,8 @@
 		<span class="font-semibold">{{ number_format($order->total_price ?? 0, 2) }} {{ app()->getLocale() === 'ar' ? 'ج.م' : 'EGP' }}</span>
 	</td>
 	<td class="px-4 py-3 text-sm text-gray-700">
-		<span class="px-2 py-1 text-xs font-semibold rounded-full {{ $statusColors[$order->status] ?? 'bg-gray-100 text-gray-800' }}">
-			{{ $statusLabels[$order->status] ?? ucfirst($order->status) }}
+		<span class="px-2 py-1 text-xs font-semibold rounded-full whitespace-nowrap {{ $order->status_class }}">
+			{{ $order->status_label }}
 		</span>
 		@if($order->laboratory_id && $order->offer && $order->offer->attachments->count() > 0)
 			<div class="mt-2 text-center">
@@ -44,11 +31,11 @@
 	</td>
 	<td class="px-4 py-3 text-sm text-gray-700">
 		@if($order->payed)
-			<span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+			<span class="px-2 py-1 text-xs font-semibold rounded-full whitespace-nowrap bg-green-100 text-green-800">
 				{{ app()->getLocale() === 'ar' ? 'مدفوع' : 'Paid' }}
 			</span>
 		@else
-			<span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
+			<span class="px-2 py-1 text-xs font-semibold rounded-full whitespace-nowrap bg-yellow-100 text-yellow-800">
 				{{ app()->getLocale() === 'ar' ? 'غير مدفوع' : 'Unpaid' }}
 			</span>
 		@endif
@@ -74,7 +61,7 @@
 					<div class="text-gray-700 mt-1">"{{ $existingReview->comment }}"</div>
 				@endif
 			</div>
-		@else
+		@elseif($order->status === 'delivered')
 			<!-- Review Form -->
 			<div class="pt-2">
 				<form method="POST" action="{{ route('client.orders.review', $order) }}" class="flex flex-col gap-2">

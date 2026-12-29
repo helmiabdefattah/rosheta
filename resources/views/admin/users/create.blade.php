@@ -23,6 +23,23 @@
                     <x-admin.ui.input type="email" name="email" :value="old('email')" required placeholder="john@example.com" />
                 </div>
 
+                <!-- Phone -->
+                <div>
+                    <x-admin.ui.label for="phone_number">{{ app()->getLocale() === 'ar' ? 'رقم الهاتف' : 'Phone' }}</x-admin.ui.label>
+                    <x-admin.ui.input type="tel" name="phone_number" :value="old('phone_number')" placeholder="01xxxxxxxxx" />
+                </div>
+
+                <!-- Role -->
+                <div class="flex items-center">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="is_delivery" value="1" {{ old('is_delivery') ? 'checked' : '' }} class="mt-1 w-4 h-4 text-primary border-slate-300 rounded focus:ring-primary">
+                        <span class="text-sm">
+                            <span class="block font-medium text-slate-800">{{ app()->getLocale() === 'ar' ? 'مندوب توصيل' : 'Delivery person' }}</span>
+                            <span class="block text-xs text-slate-500">{{ app()->getLocale() === 'ar' ? 'يرى طلبات التوصيل فقط (رقم الهاتف مطلوب). بدون هذا الاختيار يصبح المستخدم مشرفًا بكامل الصلاحيات.' : 'Sees deliveries only (phone required). Left unchecked, the user becomes an administrator with full access.' }}</span>
+                        </span>
+                    </label>
+                </div>
+
                 <!-- Password -->
                 <div>
                     <x-admin.ui.label for="password" required>{{ app()->getLocale() === 'ar' ? 'كلمة المرور' : 'Password' }}</x-admin.ui.label>

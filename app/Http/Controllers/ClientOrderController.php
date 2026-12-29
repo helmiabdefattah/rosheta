@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Pharmacy;
 use App\Models\Laboratory;
 use App\Models\Review;
+use App\Services\OrderWorkflow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -24,6 +25,7 @@ class ClientOrderController extends Controller
 				'laboratory',
 				'offer',
 				'lines.medicine',
+				'deliveryUser',
 			])
 			->orderByDesc('created_at');
 
@@ -48,7 +50,7 @@ class ClientOrderController extends Controller
 			});
 		}
 
-		$orders = $query->paginate(15);
+		$orders = $query->paginate(15)->withQueryString();
 
 		// Load reviews for the orders (both pharmacy and laboratory)
 		$offerIds = $orders->pluck('offer_id')->filter()->unique();
@@ -87,6 +89,17 @@ class ClientOrderController extends Controller
 		return view('client.orders.index', compact('orders'));
 	}
 
+	public function cancel(Request $request, Order $order, OrderWorkflow $workflow)
+	{
+		abort_unless($order->request && (int) $order->request->client_id === (int) Auth::guard('client')->id(), 403);
+		$reason = $request->validate(['reason' => 'nullable|string|max:500'])['reason'] ?? null;
+		$ar = app()->getLocale() === 'ar';
+
+		return redirect()->route('client.orders.index')->with($workflow->cancel($order, 'client', $reason)
+			? ['success' => $ar ? 'تم إلغاء الطلب وإبلاغ الصيدلية.' : 'Order cancelled and the pharmacy was told.']
+			: ['error' => $ar ? 'لم يعد إلغاء الطلب ممكنًا. اتصل بالصيدلية.' : 'It is too late to cancel this order. Please call the pharmacy.']);
+	}
+
 	public function storeReview(Request $request, Order $order)
 	{
 		$client = Auth::guard('client')->user();
@@ -113,6 +126,13 @@ class ClientOrderController extends Controller
 				->with('error', app()->getLocale() === 'ar' 
 					? 'هذا الطلب لا يحتوي على عرض.' 
 					: 'This order does not have an offer.');
+		}
+
+		if ($order->status !== 'delivered') {
+			return redirect()->route('client.orders.index')
+				->with('error', app()->getLocale() === 'ar'
+					? 'يمكنك التقييم بعد استلام الطلب.'
+					: 'You can review the order once it is delivered.');
 		}
 
 		$validated = $request->validate([

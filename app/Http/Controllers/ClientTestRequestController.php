@@ -9,6 +9,7 @@ use App\Models\MedicalTest;
 use App\Models\InsuranceCompany;
 use App\Models\User;
 use App\Notifications\NewClientRequestNotification;
+use App\Services\NewRequestNotifier;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -73,7 +74,6 @@ class ClientTestRequestController extends Controller
     }
     public function store(Request $request, string $type)
     {
-//        dd($request);
         abort_unless(in_array($type, ['test', 'radiology', 'medicine']), 404);
 
         $client = Auth::guard('client')->user();
@@ -103,12 +103,14 @@ class ClientTestRequestController extends Controller
 
         if (in_array($type, ['test', 'radiology'])) {
             $rules['tests'] = ['nullable', 'array'];
-            $rules['tests.*.test_id'] = ['required_with:tests', 'integer'];
+            $rules['tests.*.test_id'] = ['required_with:tests', 'integer', 'exists:medical_tests,id'];
         }
 
         if ($type === 'medicine') {
+            // The pharmacy delivers, so it needs an address.
+            $rules['client_address_id'][0] = 'required';
             $rules['medicines'] = ['nullable', 'array'];
-            $rules['medicines.*.medicine_id'] = ['required', 'integer'];
+            $rules['medicines.*.medicine_id'] = ['required', 'integer', 'exists:medicines,id'];
             $rules['medicines.*.quantity'] = ['required', 'integer', 'min:1'];
             $rules['medicines.*.unit'] = ['nullable', 'string', 'max:20'];
         }
@@ -132,9 +134,7 @@ class ClientTestRequestController extends Controller
 
             if ($request->hasFile('images')) {
                 foreach ($request->file('images') as $file) {
-                    $name = uniqid() . '.' . $file->getClientOriginalExtension();
-                    $file->storeAs('requests', $name, 'public');
-                    $imageNames[] = $name;
+                    $imageNames[] = basename($file->store('requests', 'public'));
                 }
             }
 
@@ -212,48 +212,34 @@ class ClientTestRequestController extends Controller
 
         // Notify related providers
         try {
+            if ($clientRequest->type === 'medicine') {
+                NewRequestNotifier::pharmacies($clientRequest);
             // If request is for a specific provider, only notify that provider
-            if ($clientRequest->model_type && $clientRequest->model_id) {
+            } elseif ($clientRequest->model_type && $clientRequest->model_id) {
                 if ($clientRequest->model_type === 'App\Models\Laboratory') {
                     $laboratory = \App\Models\Laboratory::find($clientRequest->model_id);
                     if ($laboratory && $laboratory->user) {
                         $laboratory->user->notify(new NewClientRequestNotification($clientRequest));
                     }
-                } elseif ($clientRequest->model_type === 'App\Models\Pharmacy') {
-                    $pharmacy = \App\Models\Pharmacy::find($clientRequest->model_id);
-                    if ($pharmacy && $pharmacy->user) {
-                        $pharmacy->user->notify(new NewClientRequestNotification($clientRequest));
-                    }
                 }
             } else {
                 // Notify all active providers (original behavior)
-                if ($clientRequest->type === 'medicine') {
-                    $pharmacyUsers = User::whereNotNull('pharmacy_id')
-                        ->whereHas('pharmacy', function($q) {
-                            $q->where('is_active', true);
-                        })->get();
-                    
-                    if ($pharmacyUsers->count() > 0) {
-                        Notification::send($pharmacyUsers, new NewClientRequestNotification($clientRequest));
-                    }
-                } else {
-                    $type = $clientRequest->type; // 'test' or 'radiology'
-                    $labUsers = User::whereNotNull('laboratory_id')
-                        ->whereHas('laboratory', function($q) use($type) {
-                            $q->where(function($qt) use ($type) {
-                                $qt->where('type', 'both')
-                                  ->orWhere('type', $type);
-                            })->where('is_active', true);
-                        })
-                        ->get();
-                    
-                    if ($labUsers->count() > 0) {
-                        Notification::send($labUsers, new NewClientRequestNotification($clientRequest));
-                    }
+                $type = $clientRequest->type; // 'test' or 'radiology'
+                $labUsers = User::whereNotNull('laboratory_id')
+                    ->whereHas('laboratory', function($q) use($type) {
+                        $q->where(function($qt) use ($type) {
+                            $qt->where('type', 'both')
+                              ->orWhere('type', $type);
+                        })->where('is_active', true);
+                    })
+                    ->get();
+                
+                if ($labUsers->count() > 0) {
+                    Notification::send($labUsers, new NewClientRequestNotification($clientRequest));
                 }
             }
         } catch (\Exception $e) {
-            \Log::error('Notification failed for client test/medicine request: ' . $e->getMessage());
+            \Log::error('Notification failed for client test request: ' . $e->getMessage());
         }
 
         return redirect()

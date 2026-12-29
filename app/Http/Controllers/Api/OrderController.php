@@ -7,6 +7,7 @@ use App\Models\Offer;
 use App\Models\Order;
 use App\Services\OfferAcceptance;
 use App\Services\OfferAcceptanceException;
+use App\Services\OrderWorkflow;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
@@ -50,11 +51,29 @@ class OrderController extends Controller
         ]);
     }
 
+    /** The patient cancels while the pharmacy is still preparing the order. */
+    public function cancel(Request $request, Order $order, OrderWorkflow $workflow)
+    {
+        if ((int) $order->request?->client_id !== (int) $request->user()->id) {
+            return response()->json(['message' => 'Order not found or unauthorized.'], 404);
+        }
+        $reason = $request->validate(['reason' => 'nullable|string|max:500'])['reason'] ?? null;
+
+        if (! $workflow->cancel($order, 'client', $reason)) {
+            return response()->json(['message' => app()->getLocale() === 'ar'
+                ? 'لم يعد إلغاء الطلب ممكنًا. اتصل بالصيدلية.'
+                : 'It is too late to cancel this order. Please call the pharmacy.'], 422);
+        }
+
+        return response()->json(['message' => 'Order cancelled.', 'order_id' => $order->id, 'status' => $order->status]);
+    }
+
     public function trackOrder($orderId)
     {
         $order = Order::with([
-            'pharmacy:id,name',
-            'offer:id,total_price',
+            'pharmacy:id,name,phone',
+            'offer:id,total_price,visit_price,insurance_supported',
+            'deliveryUser:id,name,phone_number',
             'lines.medicine:id,name,img',
         ])
             ->where('id', $orderId)
@@ -78,8 +97,16 @@ class OrderController extends Controller
             // Pharmacy Info
             'pharmacy' => [
                 'name' => $order->pharmacy->name ?? null,
-
+                'phone' => $order->pharmacy->phone ?? null,
             ],
+            'delivery_fee' => $order->offer->visit_price ?? 0,
+            'can_cancel' => $order->cancellableBy('client'),
+            'cancelled_by' => $order->cancelled_by,
+            'cancel_reason' => $order->cancel_reason,
+            'delivery_person' => $order->deliveryUser ? [
+                'name' => $order->deliveryUser->name,
+                'phone' => $order->deliveryUser->phone_number,
+            ] : null,
 
             // Order Lines
             'items' => $order->lines->map(function ($line) {

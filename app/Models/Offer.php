@@ -89,7 +89,7 @@ class Offer extends Model
     // Helper to get the provider (pharmacy or laboratory)
     public function getProviderAttribute()
     {
-        if ($this->request_type == 'test') {
+        if ($this->laboratory_id !== null) {
             return $this->laboratory;
         }
         return $this->pharmacy;
@@ -98,7 +98,7 @@ class Offer extends Model
     // Helper to get the provider name
     public function getProviderNameAttribute()
     {
-        if ($this->request_type == 'test') {
+        if ($this->laboratory_id !== null) {
             return $this->laboratory->name ?? 'N/A';
         }
         return $this->pharmacy->name ?? 'N/A';
@@ -107,10 +107,50 @@ class Offer extends Model
     // Helper to get the provider ID
     public function getProviderIdAttribute()
     {
-        if ($this->request_type == 'test') {
+        if ($this->laboratory_id !== null) {
             return $this->laboratory_id;
         }
         return $this->pharmacy_id;
+    }
+
+    public const HIDE_PHARMACY_SETTING = 'offers.hide_pharmacy';
+
+    /**
+     * When the admin chose to hide pharmacies in offers, the patient sees neither
+     * the name nor the contacts until an offer is accepted. Call this on every
+     * offer before showing or sending it to a patient; do not save it afterwards.
+     */
+    public function maskForPatient(): static
+    {
+        if ($this->pharmacy_id && ! in_array($this->status, ['accepted', 'cancelled'], true)
+            && Setting::getBool(self::HIDE_PHARMACY_SETTING)) {
+            $this->pharmacy_id = null;
+            $this->setRelation('pharmacy', new Pharmacy(['name' => app()->getLocale() === 'ar' ? 'صيدلية' : 'Pharmacy']));
+        }
+
+        return $this;
+    }
+
+    /** Active staff of the pharmacy / lab behind this offer; whoever made it when there is none. */
+    public function providerUsers()
+    {
+        $users = User::where('is_active', true)
+            ->when($this->laboratory_id,
+                fn ($q) => $q->where('laboratory_id', $this->laboratory_id),
+                fn ($q) => $q->where('pharmacy_id', $this->pharmacy_id))
+            ->get();
+
+        return $users->isNotEmpty() ? $users : collect([$this->user])->filter();
+    }
+
+    /** Offer statuses in the current language, as the pharmacy reads them. */
+    public function getStatusLabelAttribute(): string
+    {
+        $labels = app()->getLocale() === 'ar'
+            ? ['pending' => 'بانتظار رد المريض', 'accepted' => 'مقبول', 'rejected' => 'لم يتم اختياره', 'withdrawn' => 'مسحوب', 'cancelled' => 'ملغي', 'expired' => 'منتهي']
+            : ['pending' => 'Awaiting patient', 'accepted' => 'Accepted', 'rejected' => 'Not chosen', 'withdrawn' => 'Withdrawn', 'cancelled' => 'Cancelled', 'expired' => 'Expired'];
+
+        return $labels[$this->status] ?? ucfirst((string) $this->status);
     }
 
     // Scope for medicine offers

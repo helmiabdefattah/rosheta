@@ -9,11 +9,16 @@ use App\Models\InsuranceCompany;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\ClientAddress;
+use App\Models\Pharmacy;
+use App\Notifications\ClientRequestChangedNotification;
+use App\Services\NewRequestNotifier;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 
 class ClientMyRequestsController extends Controller
 {
@@ -72,7 +77,8 @@ class ClientMyRequestsController extends Controller
         $rows = collect();
 
         if ($type === 'all' || in_array($type, ['medicine', 'test', 'radiology'], true)) {
-            $q = ClientRequest::where('client_id', $client->id)->with(['address.area', 'lines']);
+            $q = ClientRequest::where('client_id', $client->id)->with(['address.area', 'lines'])
+                ->withCount(['offers as pending_offers_count' => fn ($o) => $o->where('status', 'pending')]);
             if ($type !== 'all') {
                 $q->where('type', $type);
             }
@@ -148,6 +154,7 @@ class ClientMyRequestsController extends Controller
         abort_unless($client && (int) $clientRequest->client_id === (int) $client->id, 403);
 
         $clientRequest->load(['address.area', 'lines.medicine', 'lines.medicalTest', 'offers']);
+        $clientRequest->offers->each->maskForPatient();
 
         return view('client.requests.show-client-request', [
             'requestModel' => $clientRequest,
@@ -217,6 +224,9 @@ class ClientMyRequestsController extends Controller
             'heart_patient' => $request->boolean('heart_patient'),
             'high_blood_pressure' => $request->boolean('high_blood_pressure'),
         ]);
+        if ($clientRequest->wasChanged()) {
+            $this->tellProviders($clientRequest);
+        }
 
         return redirect()
             ->route('client.requests.pharmacy-lab.show', $clientRequest)
@@ -229,12 +239,17 @@ class ClientMyRequestsController extends Controller
         abort_unless($client && (int) $clientRequest->client_id === (int) $client->id, 403);
         abort_unless($this->canMutateClientRequest($clientRequest), 403);
 
+        $this->tellProviders($clientRequest, deleted: true);
+
+        // A pharmacy cancelled its order and the request opened again: close it, but
+        // keep the records the order points to.
         if (Order::where('client_request_id', $clientRequest->id)->exists()) {
-            return back()->withErrors([
-                'delete' => app()->getLocale() === 'ar'
-                    ? 'لا يمكن حذف الطلب لوجود طلب شراء مرتبط به.'
-                    : 'This request cannot be deleted because it has a linked order.',
-            ]);
+            $clientRequest->offers()->where('status', 'pending')->update(['status' => 'expired']);
+            $clientRequest->update(['status' => 'cancelled']);
+
+            return redirect()
+                ->route('client.requests.index')
+                ->with('success', app()->getLocale() === 'ar' ? 'تم إلغاء الطلب.' : 'Request cancelled.');
         }
 
         DB::transaction(function () use ($clientRequest) {
@@ -250,6 +265,50 @@ class ClientMyRequestsController extends Controller
         return redirect()
             ->route('client.requests.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تم حذف الطلب.' : 'Request deleted.');
+    }
+
+    /** Send the same medicines again as a new request, for refills and expired requests. */
+    public function repeatClientRequest(ClientRequest $clientRequest)
+    {
+        $client = Auth::guard('client')->user();
+        abort_unless($client && (int) $clientRequest->client_id === (int) $client->id, 403);
+        abort_unless($clientRequest->type === 'medicine' && $clientRequest->status !== 'pending', 403);
+
+        $copy = DB::transaction(function () use ($clientRequest) {
+            $copy = $clientRequest->replicate()->fill(['status' => 'pending']);
+            if ($copy->client_address_id && ! $clientRequest->address) {
+                $copy->client_address_id = null;
+            }
+            // Only a pharmacy that still works can be asked again directly.
+            if ($copy->model_id && ! Pharmacy::where('is_active', true)->whereKey($copy->model_id)->exists()) {
+                $copy->fill(['model_type' => null, 'model_id' => null]);
+            }
+            $copy->save();
+            foreach ($clientRequest->lines as $line) {
+                $line->replicate()->fill(['client_request_id' => $copy->id])->save();
+            }
+
+            return $copy;
+        });
+        NewRequestNotifier::pharmacies($copy);
+
+        return redirect()
+            ->route('client.requests.pharmacy-lab.show', $copy)
+            ->with('success', app()->getLocale() === 'ar'
+                ? 'تم إرسال الطلب من جديد. راجع العنوان وعدّله إن لزم.'
+                : 'Sent again as a new request. Check the address and edit it if needed.');
+    }
+
+    /** Providers waiting on an offer hear that the request changed or is gone. */
+    private function tellProviders(ClientRequest $clientRequest, bool $deleted = false): void
+    {
+        foreach ($clientRequest->offers()->where('status', 'pending')->get() as $offer) {
+            try {
+                Notification::send($offer->providerUsers(), new ClientRequestChangedNotification($offer, $deleted));
+            } catch (\Throwable $e) {
+                Log::error('Failed to send ClientRequestChangedNotification', ['offer_id' => $offer->id, 'error' => $e->getMessage()]);
+            }
+        }
     }
 
     public function destroyNurseRequest(HomeNurseRequest $home_nurse_request)
