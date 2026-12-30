@@ -162,7 +162,7 @@
                                         {{ app()->getLocale() === 'ar' ? 'العنوان' : 'Address' }}:
                                     </span>
                                     <span class="text-sm text-gray-800 flex-1">
-                                        {{ $request->address->address }}
+                                        {{ $request->address->address ?? (app()->getLocale() === 'ar' ? 'العنوان التفصيلي يظهر بعد قبول العرض' : 'Street shown after acceptance') }}
                                         @if($request->address->area)
                                             - {{ $request->address->area->name }}
                                             @if($request->address->area->city)

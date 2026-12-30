@@ -17,6 +17,7 @@ class PatientController extends Controller
     public function show(Request $request, Client $patient): View
     {
         $doctor = $this->clinicDoctor($request);
+        $this->authorizePatient($request, $patient);
 
         $patient->load([
             'attachments.uploader',
@@ -63,6 +64,8 @@ class PatientController extends Controller
     /** Update a patient's file (profile details). */
     public function update(Request $request, Client $patient): RedirectResponse
     {
+        $this->authorizePatient($request, $patient);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'gender' => ['required', 'in:male,female'],
@@ -122,6 +125,11 @@ class PatientController extends Controller
         ]);
 
         return back()->with('status', __('app.examine.chronic_updated'));
+    }
+
+    protected function authorizePatient(Request $request, Client $patient): void
+    {
+        abort_unless($this->clinicDoctor($request)->patients()->whereKey($patient->id)->exists(), 403);
     }
 
     protected function authorizeAppointment(Request $request, Appointment $appointment): void

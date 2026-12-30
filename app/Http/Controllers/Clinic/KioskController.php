@@ -45,6 +45,8 @@ class KioskController extends Controller
             return $this->afterCheckIn($clinic, $appointment);
         }
 
+        $request->session()->put('kiosk_patient', $patient->id);
+
         return view('clinic.kiosk.found', compact('patient', 'clinic'));
     }
 
@@ -93,6 +95,10 @@ class KioskController extends Controller
             'type' => ['required', 'in:examination,consultation'],
         ]);
 
+        // Only whoever just typed their phone: a booking opens the patient's file to the clinic.
+        if ((int) $request->session()->pull('kiosk_patient') !== (int) $data['client_id']) {
+            return redirect()->route('practice.kiosk.welcome', $clinic);
+        }
         $patient = Client::findOrFail($data['client_id']);
 
         $appointment = $this->todaysAppointment($clinic, $patient)
@@ -205,11 +211,15 @@ class KioskController extends Controller
         }
 
         // No printer online: fall back to the browser-printable ticket page.
+        session(['kiosk_ticket' => $appointment->id]);
+
         return redirect()->route('practice.kiosk.ticket', ['clinic' => $clinic->id, 'appointment' => $appointment->id]);
     }
 
+    /** Public page with a name and phone: only the ticket this kiosk just issued. */
     public function ticket(Clinic $clinic, Appointment $appointment): View
     {
+        abort_unless((int) session('kiosk_ticket') === $appointment->id, 404);
         $appointment->load(['client', 'doctor', 'clinic']);
 
         return view('clinic.appointments.ticket', compact('appointment'));

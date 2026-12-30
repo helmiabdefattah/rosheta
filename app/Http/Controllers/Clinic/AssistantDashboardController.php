@@ -7,7 +7,6 @@ use App\Http\Controllers\Clinic\Concerns\BuildsClinicCalendar;
 use App\Http\Controllers\Clinic\Concerns\ClinicContext;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
-use App\Models\Client;
 use App\Notifications\PrintQueueTicketNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -111,7 +110,7 @@ class AssistantDashboardController extends Controller
             'stats' => $stats,
             'selectedDate' => $selectedDate,
             'calendar' => $this->buildCalendar($request, $doctor, $clinic, $selectedDate),
-            'patients' => Client::orderBy('name')->get(['id', 'name', 'phone_number']),
+            'patients' => $doctor->patients()->orderBy('name')->get(['id', 'name', 'phone_number']),
             'pendingRequests' => $pendingRequests,
             'insuranceCompanies' => \App\Models\InsuranceCompany::where('is_active', true)->orderBy('name')->get(),
         ]);

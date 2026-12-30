@@ -79,6 +79,27 @@ class Appointment extends Model
         });
     }
 
+    /**
+     * Visits the clinic took on: its own bookings, and online ones it confirmed. A declined
+     * online booking is 'cancelled' and, unlike the clinic's own, never had a queue number.
+     */
+    public function scopeAccepted(Builder $query): void
+    {
+        $query->where('status', '!=', 'pending')
+            ->where(fn ($q) => $q->where('status', '!=', 'cancelled')->orWhereNotNull('queue_number'));
+    }
+
+    public function isAccepted(): bool
+    {
+        return $this->status !== 'pending' && ($this->status !== 'cancelled' || $this->queue_number !== null);
+    }
+
+    /** The patient's phone, once the clinic accepted the booking. */
+    public function patientPhone(): ?string
+    {
+        return $this->isAccepted() || ! ClientRequest::hidesPatient() ? $this->client?->phone_number : null;
+    }
+
     public function doctor(): BelongsTo
     {
         return $this->belongsTo(Doctor::class);

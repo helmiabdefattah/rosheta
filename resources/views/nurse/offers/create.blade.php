@@ -36,7 +36,7 @@
                         <p><strong>{{ __('Client') }}:</strong> {{ $req->client->name }}</p>
                         <p><strong>{{ __('Address') }}:</strong>
                             @if($req->address)
-                                {{ $req->address->address }}
+                                {{ $req->address->address ?? (app()->getLocale() === 'ar' ? 'العنوان التفصيلي يظهر بعد قبول العرض' : 'Street shown after acceptance') }}
                                 @if($req->address->area)
                                     , {{ $req->address->area->name }}
                                 @endif

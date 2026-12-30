@@ -6,6 +6,7 @@ use App\Http\Controllers\Clinic\Concerns\BuildsClinicCalendar;
 use App\Http\Controllers\Clinic\Concerns\ClinicContext;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -50,9 +51,14 @@ class DoctorDashboardController extends Controller
     }
 
     /** The examination screen for a single patient. */
-    public function examine(Request $request, Appointment $appointment): View
+    public function examine(Request $request, Appointment $appointment): View|RedirectResponse
     {
         $this->authorizeAppointment($request, $appointment);
+        if (! $appointment->isAccepted()) {
+            return redirect()->route('practice.doctor.dashboard')->with('status', app()->getLocale() === 'ar'
+                ? 'أكّد الحجز أو ابدأ الكشف أولاً لفتح ملف المريض.'
+                : 'Confirm the booking or start the examination first to open the patient file.');
+        }
 
         $appointment->load([
             'client.attachments',

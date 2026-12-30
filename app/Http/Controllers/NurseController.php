@@ -150,6 +150,8 @@ class NurseController extends Controller
 
         $requests = HomeNurseRequest::requestsList($nurse)
             ->paginate(10);
+        $requests->each(fn ($r) => $r->maskForNurse());
+
         return view('nurse.requests.index', compact('requests', 'nurse'));
     }
 }

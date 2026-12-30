@@ -336,6 +336,13 @@
                                     {{ app()->getLocale() === 'ar' ? 'طلب' : 'Request' }} #{{ $visit->home_nurse_request_id }}
                                 </span>
                                 <span class="text-s text-dark-1000 ml-1">- {{ $visit->request?->client?->name ?? $visit->request?->user?->name ?? '-' }}</span>
+                                {{-- Visits exist only after the patient accepted this nurse. --}}
+                                @if($visit->request?->client?->phone_number)
+                                    <a href="tel:{{ $visit->request->client->phone_number }}" class="block text-xs text-blue-600 hover:underline" dir="ltr">{{ $visit->request->client->phone_number }}</a>
+                                @endif
+                                @if($place = $visit->request?->address)
+                                    <div class="text-xs text-gray-500">📍 <bdi>{{ collect([$place->address, $place->area?->name, $place->area?->city?->name])->filter()->implode(', ') }}</bdi></div>
+                                @endif
                             </td>
                             <td class="px-4 py-3 text-sm text-gray-700">
                                 @if($visit->visit_datetime)

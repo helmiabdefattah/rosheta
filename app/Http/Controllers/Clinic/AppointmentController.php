@@ -6,9 +6,11 @@ use App\Http\Controllers\Clinic\Concerns\ClinicContext;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Client;
+use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -26,7 +28,8 @@ class AppointmentController extends Controller
         $clinic = $this->activeClinic($doctor);
 
         $data = $request->validate([
-            'client_id' => ['nullable', 'exists:clients,id'],
+            // Only this clinic's patients: a visit opens the patient's file.
+            'client_id' => ['nullable', fn ($attribute, $id, $fail) => $doctor->patients()->whereKey($id)->exists() || $fail(__('app.appointment.no_patient_matches'))],
             'new_patient_name' => ['nullable', 'string', 'max:255'],
             'new_patient_phone' => ['nullable', 'string', 'max:50'],
             'new_patient_gender' => ['nullable', 'in:male,female'],
@@ -38,7 +41,7 @@ class AppointmentController extends Controller
         if (! empty($data['client_id'])) {
             $clientId = $data['client_id'];
         } elseif (! empty($data['new_patient_name'])) {
-            $clientId = Client::create([
+            $clientId = $this->registeredPatient($data['new_patient_name'], $data['new_patient_phone'] ?? null)?->id ?? Client::create([
                 'name' => $data['new_patient_name'],
                 'phone_number' => $data['new_patient_phone'] ?? '',
                 'gender' => $data['new_patient_gender'] ?? null,
@@ -76,6 +79,15 @@ class AppointmentController extends Controller
         }
 
         return back()->with('status', __('app.appointment.created'));
+    }
+
+    /** Someone already on the platform: same phone and same name, as families share a phone. */
+    private function registeredPatient(string $name, ?string $phone): ?Client
+    {
+        $phone = PhoneNumber::normalize($phone);
+
+        return $phone ? Client::whereIn(DB::raw("REGEXP_REPLACE(phone_number, '[^0-9]', '')"), PhoneNumber::digitVariants($phone))
+            ->where('name', trim($name))->orderBy('id')->first() : null;
     }
 
     /**

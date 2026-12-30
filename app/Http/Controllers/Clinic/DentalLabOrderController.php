@@ -327,7 +327,7 @@ class DentalLabOrderController extends Controller
         $catalog = DentalItem::availableFor($clinic->id)->get();
 
         // Patients seen at this clinic, for the selector.
-        $patientIds = \App\Models\Appointment::where('clinic_id', $clinic->id)
+        $patientIds = \App\Models\Appointment::accepted()->where('clinic_id', $clinic->id)
             ->distinct()->pluck('client_id')->filter();
         $patients = Client::whereIn('id', $patientIds)->orderBy('name')->get(['id', 'name', 'phone_number']);
 
