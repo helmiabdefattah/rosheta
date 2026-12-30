@@ -11,13 +11,13 @@
 		<div class="stack-toolbar-mobile flex flex-col w-full lg:w-auto lg:items-center gap-3">
 			<form method="GET" action="{{ route('pharmacies.orders.index') }}" class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 w-full">
 				<input type="search" name="search" value="{{ request('search') }}" aria-label="{{ $l ? 'بحث' : 'Search' }}" placeholder="{{ $l ? 'رقم الطلب أو اسم العميل أو هاتفه' : 'Order, patient name or phone' }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary w-full sm:w-56 min-w-0">
-				<select name="status" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary w-full sm:w-auto min-w-0">
+				<select name="status" aria-label="{{ app()->getLocale() === 'ar' ? 'حالة الطلب' : 'Order status' }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary w-full sm:w-auto min-w-0">
 					<option value="">{{ $l ? 'جميع الحالات' : 'All Statuses' }}</option>
 					@foreach(\App\Models\Order::statusLabels() as $value => $label)
 						<option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
 					@endforeach
 				</select>
-				<select name="paid" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary w-full sm:w-auto min-w-0">
+				<select name="paid" aria-label="{{ app()->getLocale() === 'ar' ? 'حالة الدفع' : 'Payment' }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary w-full sm:w-auto min-w-0">
 					<option value="">{{ $l ? 'جميع الطلبات' : 'All Orders' }}</option>
 					<option value="1" {{ request('paid') === '1' ? 'selected' : '' }}>
 						{{ $l ? 'مدفوع' : 'Paid' }}
@@ -120,7 +120,7 @@
 									@endif
 									@if($order->deliveryUser)
 										<div class="text-xs text-slate-600 mt-1 whitespace-normal">🛵 <bdi>{{ $order->deliveryUser->name }}</bdi>
-											@if($order->deliveryUser->phone_number)<a href="tel:{{ $order->deliveryUser->phone_number }}" class="text-primary hover:underline" dir="ltr">{{ $order->deliveryUser->phone_number }}</a>@endif
+											@if($order->deliveryUser->phone_number)<a href="tel:{{ $order->deliveryUser->phone_number }}" class="text-primary underline" dir="ltr">{{ $order->deliveryUser->phone_number }}</a>@endif
 										</div>
 									@endif</div>
 								</td>

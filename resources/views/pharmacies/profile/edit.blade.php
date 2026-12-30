@@ -18,7 +18,7 @@
             border-radius: 0.5rem;
         }
         .card-header {
-            background: #0d9488;
+            background: #0f766e;
             color: white;
             font-weight: 600;
             padding: 1rem 1.5rem;
@@ -28,7 +28,7 @@
             padding: 1.5rem;
         }
         .btn-primary {
-            background: #0d9488;
+            background: #0f766e;
             border: none;
             color: white;
         }
@@ -39,7 +39,7 @@
         
         /* Select2 Custom Styling */
         .select2-container--default .select2-results__option--highlighted[aria-selected] {
-            background-color: #0d9488 !important;
+            background-color: #0f766e !important;
             color: white !important;
         }
         .select2-container--default .select2-results__option[aria-selected=true] {
@@ -64,11 +64,11 @@
         
         /* Switch styling */
         .form-check-input:checked {
-            background-color: #0d9488 !important;
-            border-color: #0d9488 !important;
+            background-color: #0f766e !important;
+            border-color: #0f766e !important;
         }
         .form-check-input:focus {
-            border-color: #0d9488;
+            border-color: #0f766e;
             outline: 0;
             box-shadow: 0 0 0 0.25rem rgba(13, 148, 136, 0.25);
         }
@@ -171,20 +171,20 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'اسم الصيدلية' : 'Pharmacy Name' }} <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" value="{{ old('name', $pharmacy->name) }}" required>
+                        <label for="pharmacy_name" class="form-label">{{ app()->getLocale() === 'ar' ? 'اسم الصيدلية' : 'Pharmacy Name' }} <span class="text-danger">*</span></label>
+                        <input type="text" id="pharmacy_name" name="name" class="form-control" value="{{ old('name', $pharmacy->name) }}" required>
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'الهاتف' : 'Phone' }}</label>
-                        <input type="tel" name="phone" class="form-control" value="{{ old('phone', $pharmacy->phone) }}">
+                        <label for="pharmacy_phone" class="form-label">{{ app()->getLocale() === 'ar' ? 'الهاتف' : 'Phone' }}</label>
+                        <input type="tel" id="pharmacy_phone" name="phone" class="form-control" value="{{ old('phone', $pharmacy->phone) }}">
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'البريد الإلكتروني' : 'Email' }}</label>
-                        <input type="email" name="email" class="form-control" value="{{ old('email', $pharmacy->email) }}">
+                        <label for="pharmacy_email" class="form-label">{{ app()->getLocale() === 'ar' ? 'البريد الإلكتروني' : 'Email' }}</label>
+                        <input type="email" id="pharmacy_email" name="email" class="form-control" value="{{ old('email', $pharmacy->email) }}">
                     </div>
                     <div class="col-12 mb-3">
-                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'العنوان' : 'Address' }}</label>
-                        <textarea name="address" class="form-control" rows="2">{{ old('address', $pharmacy->address) }}</textarea>
+                        <label for="pharmacy_address" class="form-label">{{ app()->getLocale() === 'ar' ? 'العنوان' : 'Address' }}</label>
+                        <textarea id="pharmacy_address" name="address" class="form-control" rows="2">{{ old('address', $pharmacy->address) }}</textarea>
                     </div>
                 </div>
             </div>
@@ -196,7 +196,7 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'المنطقة' : 'Area' }}</label>
+                        <label for="area_id" class="form-label">{{ app()->getLocale() === 'ar' ? 'المنطقة' : 'Area' }}</label>
                         <select name="area_id" id="area_id" class="form-control select2-area">
                             <option value="">{{ app()->getLocale() === 'ar' ? 'اختر المنطقة' : 'Select Area' }}</option>
                             @foreach($areas as $area)
@@ -242,12 +242,12 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'رقم الترخيص' : 'License Number' }}</label>
-                        <input type="text" name="license_number" class="form-control" value="{{ old('license_number', $pharmacy->license_number) }}">
+                        <label for="pharmacy_license_number" class="form-label">{{ app()->getLocale() === 'ar' ? 'رقم الترخيص' : 'License Number' }}</label>
+                        <input type="text" id="pharmacy_license_number" name="license_number" class="form-control" value="{{ old('license_number', $pharmacy->license_number) }}">
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'اسم الصيدلي' : 'Pharmacist Name' }}</label>
-                        <input type="text" name="pharmacist_name" class="form-control" value="{{ old('pharmacist_name', $pharmacy->pharmacist_name) }}">
+                        <label for="pharmacy_pharmacist_name" class="form-label">{{ app()->getLocale() === 'ar' ? 'اسم الصيدلي' : 'Pharmacist Name' }}</label>
+                        <input type="text" id="pharmacy_pharmacist_name" name="pharmacist_name" class="form-control" value="{{ old('pharmacist_name', $pharmacy->pharmacist_name) }}">
                     </div>
                 </div>
             </div>
@@ -259,12 +259,12 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'وقت الفتح' : 'Opening Time' }}</label>
-                        <input type="time" name="opening_time" class="form-control" value="{{ old('opening_time', $pharmacy->opening_time) }}">
+                        <label for="pharmacy_opening_time" class="form-label">{{ app()->getLocale() === 'ar' ? 'وقت الفتح' : 'Opening Time' }}</label>
+                        <input type="time" id="pharmacy_opening_time" name="opening_time" class="form-control" value="{{ old('opening_time', $pharmacy->opening_time) }}">
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'وقت الإغلاق' : 'Closing Time' }}</label>
-                        <input type="time" name="closing_time" class="form-control" value="{{ old('closing_time', $pharmacy->closing_time) }}">
+                        <label for="pharmacy_closing_time" class="form-label">{{ app()->getLocale() === 'ar' ? 'وقت الإغلاق' : 'Closing Time' }}</label>
+                        <input type="time" id="pharmacy_closing_time" name="closing_time" class="form-control" value="{{ old('closing_time', $pharmacy->closing_time) }}">
                     </div>
                 </div>
             </div>
@@ -274,7 +274,7 @@
         <div class="card">
             <div class="card-header">{{ app()->getLocale() === 'ar' ? 'ملاحظات' : 'Notes' }}</div>
             <div class="card-body">
-                <textarea name="notes" class="form-control" rows="4">{{ old('notes', $pharmacy->notes) }}</textarea>
+                <textarea aria-label="{{ app()->getLocale() === 'ar' ? 'ملاحظات' : 'Notes' }}" name="notes" class="form-control" rows="4">{{ old('notes', $pharmacy->notes) }}</textarea>
             </div>
         </div>
 

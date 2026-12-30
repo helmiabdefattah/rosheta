@@ -3,5 +3,5 @@
 	@csrf
 	@method('PUT')
 	@isset($status)<input type="hidden" name="status" value="{{ $status }}">@endisset
-	<button type="submit" class="w-full px-3 py-2 rounded text-xs font-medium whitespace-normal {{ $class }}">{{ $label }}</button>
+	<button type="submit" class="w-full px-3 py-2 rounded-lg text-sm font-medium whitespace-normal {{ $class }}">{{ $label }}</button>
 </form>

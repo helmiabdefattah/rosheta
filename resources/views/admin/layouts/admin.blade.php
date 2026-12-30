@@ -44,7 +44,7 @@
 
     @stack('styles')
 
-    <link rel="stylesheet" href="{{ asset('css/mobile-stack-tables.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/mobile-stack-tables.css') }}?v=3">
 
     <style>
         /* Custom Scrollbar */
@@ -153,7 +153,7 @@
     {{-- Shared design layer: background, cards, colours and width, app-wide.
          Linked last so it wins over the inline styles above; dashboard rules
          are gated on this layout's bg-gray-100 body. --}}
-    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=7">
 </head>
 <body class="bg-gray-100 text-slate-800 font-sans antialiased overflow-hidden">
 
@@ -171,7 +171,7 @@
                         {{ app()->getLocale() === 'ar' ? 'مستشفى-أون' : 'Mostashfa-on' }}
                     </span>
                 </a>
-                <button id="close-sidebar" class="lg:hidden ms-auto text-slate-400 hover:text-white">
+                <button id="close-sidebar" type="button" aria-label="{{ app()->getLocale() === 'ar' ? 'إغلاق القائمة' : 'Close menu' }}" class="p-2.5 -me-2.5 lg:hidden ms-auto text-slate-400 hover:text-white">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>

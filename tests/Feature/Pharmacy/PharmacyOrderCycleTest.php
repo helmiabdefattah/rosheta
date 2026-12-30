@@ -57,6 +57,7 @@ class PharmacyOrderCycleTest extends TestCase
             ->post(route('offers.store'), [
                 'client_request_id' => $request->id,
                 'total_price' => $unitPrice * 2,
+                'visit_price' => 0,
                 'offer_lines' => [['medicine_id' => $medicine->id, 'quantity' => 2, 'unit' => 'box', 'price' => $unitPrice]],
             ]);
     }
@@ -211,6 +212,7 @@ class PharmacyOrderCycleTest extends TestCase
             'client_request_id' => $request->id,
             'pharmacy_id' => $other->id,
             'total_price' => 80,
+            'visit_price' => 0,
             'offer_lines' => [['medicine_id' => $medicine->id, 'quantity' => 2, 'price' => 40]],
         ])->assertRedirect();
         $this->assertSame($mine->id, Offer::where('client_request_id', $request->id)->firstOrFail()->pharmacy_id);
@@ -236,6 +238,26 @@ class PharmacyOrderCycleTest extends TestCase
             'total_price' => 10,
             'offer_lines' => [['price' => 10]], // no medicine
         ])->assertSessionHasErrors('offer_lines.0.medicine_id');
+    }
+
+    public function test_delivery_fee_must_be_stated_and_offers_are_listed_cheapest_first(): void
+    {
+        [, $dear] = $this->makePharmacy('Dear');
+        [, $cheap] = $this->makePharmacy('Cheap');
+        [$client, $address] = $this->makePatient();
+        $medicine = $this->makeMedicine();
+        $request = $this->sendRequest($client, $address, $medicine);
+
+        $this->actingAs($dear)->post(route('offers.store'), [
+            'client_request_id' => $request->id,
+            'offer_lines' => [['medicine_id' => $medicine->id, 'quantity' => 2, 'price' => 40]],
+        ])->assertSessionHasErrors('visit_price');
+        $this->assertSame(0, Offer::where('client_request_id', $request->id)->count());
+
+        $this->sendOffer($cheap, $request, $medicine, 30)->assertSessionHasNoErrors();
+        $this->sendOffer($dear, $request, $medicine, 120)->assertSessionHasNoErrors();
+        $this->actingAs($client, 'client')->get(route('client.offers.index'))->assertOk()->assertSeeInOrder(['Cheap', 'Dear']);
+        $this->actingAs($client, 'client')->get(route('client.dashboard'))->assertOk()->assertViewHas('waitingOffers', 2);
     }
 
     public function test_guests_cannot_reach_offer_or_prescription_routes(): void

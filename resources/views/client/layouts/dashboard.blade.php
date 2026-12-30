@@ -114,7 +114,7 @@
     </script>
 
     {{-- Shared design layer (background, cards, colours, width) --}}
-    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=7">
     @stack('styles')
 </head>
 <body class="bg-gray-100 text-slate-800 font-sans antialiased overflow-hidden">
@@ -135,7 +135,7 @@
                         {{ app()->getLocale() === 'ar' ? 'مستشفى-أون' : 'Mostashfa-on' }}
                     </span>
                 </a>
-                <button id="close-sidebar" class="lg:hidden ms-auto text-slate-400 hover:text-white">
+                <button id="close-sidebar" type="button" aria-label="{{ app()->getLocale() === 'ar' ? 'إغلاق القائمة' : 'Close menu' }}" class="p-2.5 -me-2.5 lg:hidden ms-auto text-slate-400 hover:text-white">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -323,7 +323,7 @@
 
         <div class="flex-1 flex flex-col bg-gray-100 relative min-w-0 h-screen overflow-hidden">
 
-            {{-- Mobile top bar: menu, page title, language (the full header is lg-only) --}}
+            {{-- Mobile top bar: menu, page title, language, bell (the full header is lg-only) --}}
             <div class="lg:hidden fixed z-[43] top-0 inset-x-0 flex items-center justify-between gap-2 px-3 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] bg-white/95 border-b border-slate-200/80 shadow-sm backdrop-blur-md">
                 <button type="button"
                         class="js-open-sidebar flex shrink-0 h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-primary/5 hover:text-primary transition-colors"
@@ -331,6 +331,7 @@
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
                 <p class="min-w-0 truncate text-base font-bold text-slate-900">@yield('page-title', app()->getLocale() === 'ar' ? 'لوحة التحكم' : 'Dashboard')</p>
+                <div class="flex shrink-0 items-center">
                 <a href="{{ route('locale', app()->getLocale() === 'ar' ? 'en' : 'ar') }}"
                    class="inline-flex shrink-0 h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-slate-600 hover:bg-primary/5 hover:text-primary transition-colors"
                    aria-label="{{ app()->getLocale() === 'ar' ? 'Switch to English' : 'التبديل إلى العربية' }}">
@@ -339,6 +340,8 @@
                     </svg>
                     <span>{{ app()->getLocale() === 'ar' ? 'English' : 'العربية' }}</span>
                 </a>
+                <x-notification-dropdown />
+                </div>
             </div>
 
             <header class="hidden lg:flex h-16 items-center justify-between px-6 border-b border-slate-200 shadow-sm bg-white/90 backdrop-blur-md">

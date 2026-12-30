@@ -108,7 +108,7 @@
 				<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
 					<div class="min-w-0 flex-1 space-y-2">
 						<div class="flex flex-wrap items-center gap-2">
-							<span class="text-xs font-bold text-gray-400 tabular-nums">#{{ $m->id }}</span>
+							<span class="text-xs font-bold text-gray-600 tabular-nums">#{{ $m->id }}</span>
 							<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200/80">{{ $typeLabel }}</span>
 							@if($kind === 'clinic' && $visitTypeLabel)
 								<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-cyan-50 text-cyan-900 border border-cyan-200/80">{{ $visitTypeLabel }}</span>
