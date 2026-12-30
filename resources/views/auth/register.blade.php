@@ -15,7 +15,7 @@
             animation: blob 7s infinite;
         }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=7">
 </head>
 <body class="min-h-screen bg-gradient-to-br from-indigo-50 via-sky-50 to-cyan-50 relative flex items-center justify-center py-12 px-4">
     <div class="absolute inset-0 pointer-events-none overflow-hidden">

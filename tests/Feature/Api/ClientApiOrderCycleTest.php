@@ -48,6 +48,7 @@ class ClientApiOrderCycleTest extends TestCase
         $this->actingAs($staff)->post(route('offers.store'), [
             'client_request_id' => $request->id,
             'total_price' => $price,
+            'visit_price' => 0,
             'offer_lines' => [['medicine_id' => $medicine->id, 'quantity' => 1, 'price' => $price]],
         ])->assertSessionHasNoErrors();
 

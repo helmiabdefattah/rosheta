@@ -48,18 +48,21 @@ class ClientDashboardController extends Controller
                 ->count(),
         ];
 
-        // Recent requests (lines with item names, offers count, provider for dashboard cards)
+        // Recent requests (lines with item names for dashboard cards)
         $recentRequests = ClientRequest::where('client_id', $client->id)
             ->with([
-                'provider',
                 'lines' => static function ($q) {
                     $q->with(['medicine', 'medicalTest'])->orderBy('id');
                 },
             ])
-            ->withCount('offers')
             ->latest()
-            ->limit(5)
+            ->limit(3)
             ->get();
+
+        // Prices the patient still has to accept or reject.
+        $waitingOffers = \App\Models\Offer::where('status', 'pending')
+            ->whereHas('request', fn ($q) => $q->where('client_id', $client->id)->where('status', 'pending'))
+            ->count();
 
         // Client visits with reviews
         $visits = NurseVisit::with(['request.client', 'review', 'offer'])
@@ -167,6 +170,7 @@ class ClientDashboardController extends Controller
         return view('client.dashboard', compact(
             'stats',
             'recentRequests',
+            'waitingOffers',
             'visits',
             'availableBonusPoints',
             'governorates',

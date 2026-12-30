@@ -118,6 +118,8 @@
                             'Accept': 'text/html'
                         },
                         success: function(html) {
+                            // Item lists the patient opened stay open after the refresh.
+                            const open = $('#offersContainer details[open]').map((i, d) => d.dataset.offer).get();
                             // If it's an AJAX request from filter, we'll get the partial
                             // If it's a full page, we need to extract the container
                             if (html.includes('offersContainer')) {
@@ -131,6 +133,7 @@
                                 // Partial HTML response
                                 $('#offersContainer').html(html);
                             }
+                            open.forEach(id => $(`#offersContainer details[data-offer="${id}"]`).prop('open', true));
                             updateLastRefreshTime();
 
                             // Reinitialize filters after content is loaded

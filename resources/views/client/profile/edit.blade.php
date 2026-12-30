@@ -42,7 +42,7 @@
                     : 'https://ui-avatars.com/api/?name=' . urlencode($client->name) . '&background=0d9488&color=fff&size=128';
             @endphp
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-3">
+                <label for="avatar" class="block text-sm font-medium text-gray-700 mb-3">
                     {{ app()->getLocale() === 'ar' ? 'صورة الملف الشخصي' : 'Profile photo' }}
                 </label>
                 <div class="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -150,7 +150,7 @@
                         </div>
                     @endif
                     <select 
-                        id="insurance_company_id" 
+                        id="insurance_company_id" aria-label="{{ app()->getLocale() === 'ar' ? 'شركة التأمين' : 'Insurance company' }}"
                         name="insurance_company_id" 
                         class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition duration-200 outline-none"
                     >

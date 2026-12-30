@@ -19,7 +19,7 @@
 				<tr>
 					<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $l ? 'رقم الطلب' : 'Request' }}</th>
 					<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $l ? 'العميل' : 'Client' }}</th>
-					<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $l ? 'عدد الأدوية' : 'Medicines' }}</th>
+					<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $l ? 'الأدوية' : 'Medicines' }}</th>
 					<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $l ? 'العنوان' : 'Address' }}</th>
 					<th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $l ? 'الإجراءات' : 'Actions' }}</th>
 				</tr>
@@ -50,7 +50,7 @@
 									<span class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800" title="{{ $l ? 'صورة روشتة' : 'Prescription photo' }}">📷 {{ count($req->images) }}</span>
 								@endif
 							</div>
-							<div class="text-xs text-slate-400 mt-0.5">{{ $req->created_at?->diffForHumans() }}</div>
+							<div class="text-xs text-slate-500 mt-0.5">{{ $req->created_at?->diffForHumans() }}</div>
 							@php
 								$flags = array_filter([
 									$req->pregnant ? ($l ? 'حامل' : 'Pregnant') : null,
@@ -69,7 +69,7 @@
 							@endif
 						</td>
 						<td class="px-6 py-3 text-sm text-slate-700" data-label="{{ $l ? 'العميل' : 'Client' }}"><div>{{ $req->client->name ?? '—' }}@if($req->client?->phone_number)<a href="tel:{{ $req->client->phone_number }}" class="block text-xs text-slate-500 hover:text-primary" dir="ltr">{{ $req->client->phone_number }}</a>@endif</div></td>
-						<td class="px-6 py-3" data-label="{{ $l ? 'عدد الأدوية' : 'Medicines' }}"><span class="inline-flex w-auto px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">{{ $req->lines->where('item_type','medicine')->count() }}</span></td>
+						<td class="px-6 py-3" data-label="{{ $l ? 'الأدوية' : 'Medicines' }}">@include('pharmacies.partials.request-medicines', ['request' => $req])</td>
 						<td class="px-6 py-3 text-sm text-slate-600" data-label="{{ $l ? 'العنوان' : 'Address' }}"><bdi>{{ $addr }}</bdi></td>
 						<td class="px-6 py-3 stack-td-actions" data-label="{{ $l ? 'الإجراءات' : 'Actions' }}">
 							<a href="{{ route('offers.create', ['request' => $req->id]) }}" class="inline-block px-3 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 text-center w-full sm:w-auto">

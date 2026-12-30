@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="{{ asset('css/mobile-stack-tables.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/mobile-stack-tables.css') }}?v=3">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -121,7 +121,7 @@
     </script>
 
     {{-- Shared design layer (background, cards, colours, width). --}}
-    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=7">
     @stack('styles')
 </head>
 <body class="bg-gray-100 text-slate-800 font-sans antialiased overflow-hidden">
@@ -147,7 +147,7 @@
                         {{ app()->getLocale() === 'ar' ? 'مستشفى-أون' : 'Mostashfa-on' }}
                     </span>
                 </a>
-                <button id="close-sidebar" class="lg:hidden ms-auto text-slate-400 hover:text-white">
+                <button id="close-sidebar" type="button" aria-label="{{ app()->getLocale() === 'ar' ? 'إغلاق القائمة' : 'Close menu' }}" class="p-2.5 -me-2.5 lg:hidden ms-auto text-slate-400 hover:text-white">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>

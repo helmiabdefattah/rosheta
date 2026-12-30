@@ -36,10 +36,32 @@
             #offerLinesContainer tbody > tr > td:first-child::before { flex-basis: 100%; }
             #offerLinesContainer tbody > tr > td:first-child > * { flex-basis: 100%; }
         }
+        /* A medicine line on phones: name on top, then quantity, unit and price side by side. */
+        @media (max-width: 640px) {
+            #offerLinesContainer tbody > tr.offer-line {
+                display: grid; grid-template-columns: 4.5rem 1fr 1fr; gap: 6px 8px; position: relative; padding: 4px 12px 12px;
+            }
+            #offerLinesContainer tbody > tr.offer-line > td { display: block; padding: 0; }
+            #offerLinesContainer tbody > tr.offer-line > td::before { display: block; }
+            #offerLinesContainer tbody > tr.offer-line > td:first-child { grid-column: 1 / -1; }
+            #offerLinesContainer tbody > tr.offer-line > td:first-child::before { line-height: 2.75rem; }
+            #offerLinesContainer tbody > tr.offer-line > .line-form { display: none; }
+            #offerLinesContainer tbody > tr.offer-line > .line-official { grid-column: 1 / -1; font-size: 13px; }
+            #offerLinesContainer tbody > tr.offer-line > .line-official::before { display: inline; margin-inline-end: 6px; }
+            #offerLinesContainer tbody > tr.offer-line > td:last-child { position: absolute; top: 4px; inset-inline-end: 8px; width: auto !important; }
+        }
+        /* The total and the send button stay in view while pricing. */
+        .offer-submit-bar {
+            position: sticky; bottom: -1rem; z-index: 20; background: #fff; border: 1px solid #ccfbf1;
+            border-radius: 12px; box-shadow: 0 -4px 16px rgba(15, 23, 42, .10); padding: 10px 14px;
+        }
+        /* A refused field scrolls clear of that bar. */
+        #offerForm :is(input, select, textarea) { scroll-margin-block: 7rem; }
+        summary.card-header { cursor: pointer; }
         /* Medicine names (mostly English) take their own direction inside Arabic pages. */
         .select2-selection__rendered, .select2-results__option { unicode-bidi: plaintext; text-align: start; }
         :root {
-            --primary: #0d9488;
+            --primary: #0f766e;
             --primary-dark: #0f766e;
             --primary-light: #ccfbf1;
             --secondary: #ff4081;
@@ -82,7 +104,7 @@
         }
 
         .card-header {
-            background: #0d9488;
+            background: #0f766e;
             color: white;
             font-weight: 600;
             border: none;
@@ -108,8 +130,8 @@
         }
 
         .btn-primary {
-            background: #0d9488;
-            border-color: #0d9488;
+            background: #0f766e;
+            border-color: #0f766e;
         }
 
         .btn-primary:hover {
@@ -118,7 +140,7 @@
         }
 
         .btn-success {
-            background: linear-gradient(135deg, var(--success) 0%, #388e3c 100%);
+            background: #15803d;
         }
 
         .btn-success:hover {
@@ -134,7 +156,7 @@
         }
 
         .btn-secondary {
-            background: linear-gradient(135deg, var(--gray-500) 0%, var(--gray-600) 100%);
+            background: var(--gray-600);
         }
 
         .btn-secondary:hover {
@@ -156,7 +178,7 @@
         }
 
         .form-control:focus, .form-select:focus {
-            border-color: #0d9488;
+            border-color: #0f766e;
             box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
         }
 
@@ -194,7 +216,7 @@
         }
 
         .thumbnail-selected {
-            border: 2px solid #0d9488 !important;
+            border: 2px solid #0f766e !important;
             box-shadow: 0 0 0 2px #ccfbf1;
         }
 
@@ -221,7 +243,7 @@
             position: absolute;
             top: 50%;
             transform: translateY(-50%);
-            background: rgba(13, 148, 136, 0.8);
+            background: rgba(15, 118, 110, 0.9);
             color: #fff;
             border: none;
             padding: 0.75rem;
@@ -237,7 +259,7 @@
         }
 
         .nav-arrow:hover {
-            background: #0d9488;
+            background: #0f766e;
             transform: translateY(-50%) scale(1.1);
         }
 
@@ -279,7 +301,7 @@
         }
 
         .select2-container--default .select2-selection--single:focus {
-            border-color: #0d9488;
+            border-color: #0f766e;
             box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
         }
 
@@ -299,19 +321,18 @@
         }
 
         #total_price {
-            font-size: 1.5rem;
+            font-size: 1.35rem;
             font-weight: 700;
-            color: #0d9488;
+            color: #0f766e;
             background: transparent;
             border: none;
-            text-align: right;
-            width: 120px;
+            width: 5.5rem;
         }
 
         .offer-line-card {
             background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
             border-radius: var(--border-radius);
-            border-left: 4px solid #0d9488;
+            border-left: 4px solid #0f766e;
             transition: all 0.3s ease;
         }
 
@@ -454,33 +475,34 @@
         }
 
         .nav-tabs .nav-link:hover {
-            border-color: #0d9488;
-            color: #0d9488;
+            border-color: #0f766e;
+            color: #0f766e;
         }
 
         .nav-tabs .nav-link.active {
-            color: #0d9488;
+            color: #0f766e;
             background-color: transparent;
-            border-color: #0d9488;
-            border-bottom-color: #0d9488;
+            border-color: #0f766e;
+            border-bottom-color: #0f766e;
         }
     </style>
 @endpush
 
 @section('content')
+    @php $isAr = app()->getLocale() === 'ar'; @endphp
 
     @if(session('error'))
         <div class="alert alert-danger">{{ session('error') }}</div>
     @endif
 
-    <!-- Tabs Navigation -->
+    <!-- Tabs Navigation (providers only have the form) -->
+    @if(auth()->user()->is_admin)
     <ul class="nav nav-tabs mb-4" id="offersTab" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="create-offer-tab" data-bs-toggle="tab" data-bs-target="#create-offer" type="button" role="tab" aria-controls="create-offer" aria-selected="true">
                 {{ app()->getLocale() === 'ar' ? 'إنشاء عرض جديد' : 'Create New Offer' }}
             </button>
         </li>
-        @if(auth()->user()->is_admin)
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="existing-offers-tab" data-bs-toggle="tab" data-bs-target="#existing-offers" type="button" role="tab" aria-controls="existing-offers" aria-selected="false">
                     {{ app()->getLocale() === 'ar' ? 'العروض الموجودة' : 'Existing Offers' }}
@@ -489,8 +511,8 @@
                     @endif
                 </button>
             </li>
-        @endif
     </ul>
+    @endif
 
     <!-- Tabs Content -->
     <div class="tab-content" id="offersTabContent">
@@ -500,6 +522,15 @@
                 @csrf
                 <input type="hidden" name="client_request_id" value="{{ $clientRequest->id }}">
 
+                @if($clientRequest->type === 'medicine' && auth()->user()->pharmacy_id)
+                    <input type="hidden" name="pharmacy_id" value="{{ auth()->user()->pharmacy_id }}">
+                    <p class="mb-3 text-slate-700">
+                        <strong>{{ $isAr ? 'طلب' : 'Request' }} #{{ $clientRequest->id }}</strong>
+                        @foreach(array_filter([$clientRequest->client?->name, $clientRequest->address?->address, $clientRequest->address?->area?->name, $clientRequest->address?->city?->name]) as $part)
+                            · <bdi>{{ $part }}</bdi>
+                        @endforeach
+                    </p>
+                @else
                 <!-- Offer Details Card -->
                 <div class="card mb-4 {{ auth()->user()->is_admin || ($clientRequest->client_address_id != null || $clientRequest->insuranceCompany) ? '' : 'd-none' }}">
                     <div class="card-header d-flex justify-content-between align-items-center">
@@ -509,14 +540,14 @@
                     <div class="card-body row g-3">
                         <!-- Client Request Display (Readonly) -->
                         <div class="col-md-6 ">
-                            <label class="form-label">{{ app()->getLocale() === 'ar' ? 'طلب العميل' : 'Client Request' }}</label>
+                            <div class="form-label">{{ app()->getLocale() === 'ar' ? 'طلب العميل' : 'Client Request' }}</div>
                             <div class="readonly-field">
                                 <div class="d-flex justify-content-between align-items-center w-100">
                                 <span>
-                                    Request #{{ $clientRequest->id }} - {{ $clientRequest->client->name ?? 'N/A' }}
+                                    {{ $isAr ? 'طلب' : 'Request' }} #{{ $clientRequest->id }} - {{ $clientRequest->client->name ?? 'N/A' }}
                                 </span>
                                     <span class="badge {{ in_array($clientRequest->type, ['test', 'radiology']) ? 'bg-info' : 'bg-success' }}">
-                                    {{ in_array($clientRequest->type, ['test', 'radiology']) ? ucfirst($clientRequest->type) : 'Medicine' }}
+                                    {{ ['test' => $isAr ? 'تحاليل' : 'Tests', 'radiology' => $isAr ? 'أشعة' : 'Radiology'][$clientRequest->type] ?? ($isAr ? 'أدوية' : 'Medicine') }}
                                 </span>
                                 </div>
                             </div>
@@ -571,7 +602,7 @@
                             @endphp
                             @if($insuranceCompany)
                                 <div class="col-md-6">
-                                    <label class="form-label">{{ app()->getLocale() === 'ar' ? 'شركة التأمين' : 'Insurance Company' }}</label>
+                                    <div class="form-label">{{ app()->getLocale() === 'ar' ? 'شركة التأمين' : 'Insurance Company' }}</div>
                                     <div class="readonly-field">
                                         <div class="d-flex justify-content-between align-items-center w-100">
                                         <span>
@@ -582,7 +613,7 @@
                                 </div>
                                 <!-- Insurance Supported Checkbox -->
                                 <div class="col-md-6">
-                                    <label class="form-label">{{ app()->getLocale() === 'ar' ? 'دعم التأمين' : 'Insurance Support' }}</label>
+                                    <div class="form-label">{{ app()->getLocale() === 'ar' ? 'دعم التأمين' : 'Insurance Support' }}</div>
                                     <div class="form-check mt-2">
                                         <input
                                             class="form-check-input"
@@ -602,7 +633,7 @@
 
                             <!-- Client Address (Readonly) -->
                             <div class="col-md-6">
-                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'عنوان العميل' : 'Client Address' }}</label>
+                                <div class="form-label">{{ app()->getLocale() === 'ar' ? 'عنوان العميل' : 'Client Address' }}</div>
                                 <div class="readonly-field">
                                     <div class="d-flex flex-column w-100">
                                         <span>{{ $clientRequest->address->address ?? 'N/A' }}</span>
@@ -619,7 +650,7 @@
                                                 @if($clientRequest->client_address_id && $clientRequest->type != 'medicine')
 
                         <div class="col-md-6">
-                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'زيارة منزلية' : 'Home Visit' }}</label>
+                                <div class="form-label">{{ app()->getLocale() === 'ar' ? 'زيارة منزلية' : 'Home Visit' }}</div>
 
                                 <div class="form-check">
                                     <input
@@ -676,49 +707,9 @@
                             </div>
                                                 @endif
 
-                    @if($clientRequest->type == 'medicine')
-                            <div class="col-md-6">
-                                <label for="visit_price" class="form-label">
-                                    {{ app()->getLocale() === 'ar' ? 'سعر التوصيل' : 'Delivery fee' }}
-                                </label>
-
-                                <div class="input-group">
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
-                                        class="form-control text-end"
-                                        id="visit_price"
-                                        name="visit_price"
-                                        value="{{ old('visit_price', '0.00') }}"
-                                        enabled
-                                    >
-                                    <span class="input-group-text">EGP</span>
-                                </div>
-
-                                @error('visit_price')
-                                <div class="text-danger small">{{ $message }}</div>
-                                @enderror
-                            </div>
-                            <div class="col-md-6">
-                                <label for="delivery_minutes" class="form-label">{{ app()->getLocale() === 'ar' ? 'وقت التوصيل المتوقع' : 'Expected delivery time' }}</label>
-                                <select name="delivery_minutes" id="delivery_minutes" class="form-select">
-                                    <option value="">{{ app()->getLocale() === 'ar' ? 'غير محدد' : 'Not specified' }}</option>
-                                    @foreach(\App\Models\Offer::deliveryTimes() as $minutes => $label)
-                                        <option value="{{ $minutes }}" @selected((string) old('delivery_minutes') === (string) $minutes)>{{ $label }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-12">
-                                <label for="offer_note" class="form-label">{{ app()->getLocale() === 'ar' ? 'رسالة للمريض (اختياري)' : 'Message to the patient (optional)' }}</label>
-                                <textarea name="note" id="offer_note" class="form-control" rows="2" maxlength="500" placeholder="{{ app()->getLocale() === 'ar' ? 'مثال: صنف غير متوفر، والبديل بنفس المادة الفعالة' : 'Example: one item is out of stock; the alternative has the same active ingredient' }}">{{ old('note') }}</textarea>
-                                @error('note')
-                                <div class="text-danger small">{{ $message }}</div>
-                                @enderror
-                            </div>
-                            @endif
                     </div>
                 </div>
+                @endif
 
                 <!-- New visit scheduling fields - Only show for test/radiology with address -->
                 @if($clientRequest->client_address_id && $clientRequest->type != 'medicine')
@@ -793,16 +784,16 @@
                 <!-- Request Images Card -->
                 @if(!empty($clientRequest->images))
                     <div class="card mb-4">
-                        <div class="card-header">Request Images</div>
+                        <div class="card-header">{{ $isAr ? 'صور الروشتة' : 'Prescription photos' }}</div>
                         <div class="card-body">
                             <div class="image-container mb-3">
-                                <button type="button" class="nav-arrow nav-left" id="prevImage">&lt;</button>
+                                <button type="button" class="nav-arrow nav-left" id="prevImage" aria-label="{{ $isAr ? 'الصورة السابقة' : 'Previous photo' }}">&lt;</button>
                                 <img id="currentImage"
                                      src="{{ Str::startsWith($clientRequest->images[0] ?? '', ['http://','https://'])
             ? $clientRequest->images[0]
             : 'http://' . $clientRequest->images[0] }}"
-                                     alt="Request Image">
-                                <button type="button" class="nav-arrow nav-right" id="nextImage">&gt;</button>
+                                     alt="{{ $isAr ? 'صورة الروشتة' : 'Prescription photo' }}">
+                                <button type="button" class="nav-arrow nav-right" id="nextImage" aria-label="{{ $isAr ? 'الصورة التالية' : 'Next photo' }}">&gt;</button>
                             </div>
                             <div class="d-flex gap-2 overflow-auto" id="thumbnails">
                                 @foreach($clientRequest->images as $index => $image)
@@ -811,6 +802,7 @@
                                         class="img-thumbnail {{ $index == 0 ? 'thumbnail-selected' : '' }}"
                                         data-index="{{ $index }}"
                                         style="width:75px; cursor:pointer"
+                                        alt="{{ $isAr ? 'صورة' : 'Photo' }} {{ $index + 1 }}"
                                     >
                                 @endforeach
 
@@ -822,13 +814,11 @@
 
                 <!-- Client Request Lines Card -->
                 @if($clientRequest->lines->count() > 0)
-                    <div class="card mb-4">
-                        <div class="card-header d-flex justify-content-between align-items-center">
-                <span>{{ app()->getLocale() === 'ar' ? 'طلب العميل' : 'Client Request' }} ({{ $clientRequest->lines->count() }})
-                </span>
-                            <button type="button" class="btn btn-success btn-sm" id="addAllLinesBtn">{{ app()->getLocale() === 'ar' ? 'إضافة جميع العناصر إلى العرض' : 'Add All to Offer' }}</button>
-                        </div>
+                    {{-- Closed: the offer already starts with these lines. --}}
+                    <details class="card mb-4">
+                        <summary class="card-header">{{ $isAr ? 'ما طلبه العميل' : 'What the client asked for' }} ({{ $clientRequest->lines->count() }})</summary>
                         <div class="card-body table-responsive">
+                            <button type="button" class="btn btn-success btn-sm mb-3" id="addAllLinesBtn">{{ $isAr ? 'إرجاع كل ما طلبه العميل إلى العرض' : 'Put everything back in the offer' }}</button>
                             <table class="table table-bordered table-hover">
                                 <thead class="table-light">
                                 @if(in_array($clientRequest->type, ['test', 'radiology']))
@@ -891,7 +881,7 @@
                                 </tbody>
                             </table>
                         </div>
-                    </div>
+                    </details>
                 @endif
 
                 <!-- Offer Lines Card -->
@@ -901,28 +891,73 @@
                    {{ app()->getLocale() === 'ar' ? 'عناصر العرض' : 'Offer Items' }}
 
                 </span>
-                        <button type="button" class="btn btn-primary btn-sm" id="addOfferLineBtn">{{ app()->getLocale() === 'ar' ? 'إضافة عنصر' : 'Add Line' }}</button>
+                        <button type="button" class="btn btn-light btn-sm" id="addOfferLineBtn">{{ app()->getLocale() === 'ar' ? 'إضافة عنصر' : 'Add Line' }}</button>
                     </div>
                     <div class="card-body" id="offerLinesContainer">
                         <div class="text-center text-muted" id="noOfferLinesMsg">{{ app()->getLocale() === 'ar' ? 'لا يوجد عناصر في العرض' : 'No offer lines added yet.' }}</div>
                     </div>
                 </div>
 
-                <!-- Total Price -->
-                <div class="card mb-4">
-                    <div class="card-body total-price-container d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">{{ app()->getLocale() === 'ar' ? 'السعر الإجمالي' : 'Total Price' }}</h5>
-                        <div class="d-flex align-items-center gap-2">
-                            <input type="text" id="total_price" name="total_price" class="form-control text-end fw-bold" value="0.00" readonly>
-                            <span class="fw-bold">{{ app()->getLocale() === 'ar' ? 'جنيه' : 'EGP' }}</span>
+                @if($clientRequest->type == 'medicine')
+                    <div class="card mb-4">
+                        <div class="card-header">{{ $isAr ? 'التوصيل والرسالة' : 'Delivery and message' }}</div>
+                        <div class="card-body row g-3">
+                            <div class="col-md-6">
+                                <label for="visit_price" class="form-label">
+                                    {{ app()->getLocale() === 'ar' ? 'سعر التوصيل' : 'Delivery fee' }} <span class="text-danger">*</span>
+                                </label>
+
+                                <div class="input-group">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        class="form-control text-end"
+                                        id="visit_price"
+                                        name="visit_price"
+                                        value="{{ old('visit_price') }}"
+                                        inputmode="decimal"
+                                        required
+                                        placeholder="{{ $isAr ? '0 = توصيل مجاني' : '0 = free delivery' }}"
+                                    >
+                                    <span class="input-group-text">{{ $isAr ? 'جنيه' : 'EGP' }}</span>
+                                </div>
+
+                                @error('visit_price')
+                                <div class="text-danger small">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label for="delivery_minutes" class="form-label">{{ app()->getLocale() === 'ar' ? 'وقت التوصيل المتوقع' : 'Expected delivery time' }}</label>
+                                <select name="delivery_minutes" id="delivery_minutes" class="form-select">
+                                    <option value="">{{ app()->getLocale() === 'ar' ? 'غير محدد' : 'Not specified' }}</option>
+                                    @foreach(\App\Models\Offer::deliveryTimes() as $minutes => $label)
+                                        <option value="{{ $minutes }}" @selected((string) old('delivery_minutes') === (string) $minutes)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label for="offer_note" class="form-label">{{ app()->getLocale() === 'ar' ? 'رسالة للمريض (اختياري)' : 'Message to the patient (optional)' }}</label>
+                                <textarea name="note" id="offer_note" class="form-control" rows="2" maxlength="500" placeholder="{{ app()->getLocale() === 'ar' ? 'مثال: صنف غير متوفر، والبديل بنفس المادة الفعالة' : 'Example: one item is out of stock; the alternative has the same active ingredient' }}">{{ old('note') }}</textarea>
+                                @error('note')
+                                <div class="text-danger small">{{ $message }}</div>
+                                @enderror
+                            </div>
                         </div>
                     </div>
-                </div>
+                @endif
 
-                <!-- Submit Buttons -->
-                <div class="d-flex justify-content-end gap-2">
-                    <a href="{{ url()->previous() }}" class="btn btn-secondary">{{ app()->getLocale() === 'ar' ? 'إلغاء' : 'Cancel' }}</a>
-                    <button type="submit" class="btn btn-primary">{{ app()->getLocale() === 'ar' ? 'إنشاء العرض' : 'Create Offer' }}</button>
+                <!-- Total and submit -->
+                <div class="offer-submit-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <label for="total_price" class="d-flex align-items-center gap-2 mb-0">
+                        <span>{{ $isAr ? 'الإجمالي' : 'Total' }}</span>
+                        <input type="text" id="total_price" name="total_price" class="form-control fw-bold p-0" value="0.00" readonly>
+                        <span>{{ $isAr ? 'جنيه' : 'EGP' }}</span>
+                    </label>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <a href="{{ url()->previous() }}" class="btn btn-link text-secondary shadow-none d-none d-sm-inline-block">{{ $isAr ? 'إلغاء' : 'Cancel' }}</a>
+                        <button type="submit" class="btn btn-primary">{{ $isAr ? 'إرسال العرض' : 'Send offer' }}</button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -1139,14 +1174,17 @@
                 }
             });
 
-            // Add all pre-loaded lines
-            $('#addAllLinesBtn').click(() => requestLines.forEach(addOfferLine));
+            // Put back the requested lines that were removed
+            const itemId = (line) => String(line.medicine_id || line.medical_test_id || '');
+            $('#addAllLinesBtn').click(() => requestLines
+                .filter(line => !offerLines.some(o => itemId(o) === itemId(line)))
+                .forEach(line => addOfferLine(line)));
             // Add empty line
             $('#addOfferLineBtn').click(() => addOfferLine());
             // Submit validation
             $('#offerForm').on('submit', e => {
                 if (offerLines.length === 0) {
-                    alert('Please add at least one offer line before submitting.');
+                    alert(@json(app()->getLocale() === 'ar' ? 'أضف عنصرًا واحدًا على الأقل إلى العرض.' : 'Please add at least one offer line before submitting.'));
                     e.preventDefault();
                 }
             });
@@ -1234,6 +1272,7 @@
                     const testSelect = $('<select class="form-select form-select-sm">')
                         .attr('name', `offer_lines[${i}][medical_test_id]`)
                         .attr('id', `test_select_${i}`)
+                        .attr('aria-label', L.test || 'Test')
                         .append('<option value="">Select test</option>');
                     Object.entries(tests).forEach(([id, test]) => {
                         testSelect.append(`<option value="${id}" data-name-ar="${test.test_name_ar}">${test.test_name_en}</option>`);
@@ -1253,7 +1292,7 @@
                     row.append($('<td data-label="' + (L.testAr || '') + '">').text(line.test_name_ar || '-'));
                     row.append($('<td class="text-center" data-label="' + L.price + '">').append(
                         $('<input type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm offer-price">')
-                            .attr('name', `offer_lines[${i}][price]`)
+                            .attr('name', `offer_lines[${i}][price]`).attr('aria-label', L.price)
                             .val(line.price)
                             .on('input', function() { line.price = $(this).val(); updateTotal(); })
                     ));
@@ -1282,27 +1321,28 @@
                     // rendered into every line's dropdown).
                     const medSelect = $('<select class="form-select form-select-sm">')
                         .attr('name', `offer_lines[${i}][medicine_id]`)
-                        .attr('id', `medicine_select_${i}`);
+                        .attr('id', `medicine_select_${i}`)
+                        .attr('aria-label', L.medicine);
                     if (line.medicine_id) {
                         medSelect.append(new Option(line.medicine_name || ('#' + line.medicine_id), line.medicine_id, true, true));
                     }
                     row.append($('<td data-label="' + L.medicine + '">').append(medSelect));
-                    row.append($('<td class="text-center" data-label="' + L.form + '">').text(line.dosage_form || '-'));
-                    row.append($('<td class="text-center" data-label="' + L.official + '">').text(line.old_price ? Number(line.old_price).toFixed(2) : '-'));
+                    row.append($('<td class="text-center line-form" data-label="' + L.form + '">').text(line.dosage_form || '-'));
+                    row.append($('<td class="text-center line-official" data-label="' + L.official + '">').text(line.old_price ? Number(line.old_price).toFixed(2) : '-'));
                     row.append($('<td class="text-center" data-label="' + L.quantity + '">').append(
                         $('<input type="number" min="1" inputmode="numeric" class="form-control form-control-sm">')
-                            .attr('name', `offer_lines[${i}][quantity]`)
+                            .attr('name', `offer_lines[${i}][quantity]`).attr('aria-label', L.quantity)
                             .val(line.quantity)
                             .on('input', function(e) { line.quantity = e.target.value; updateTotal(); })
                     ));
-                    const unitSelect = $('<select class="form-select form-select-sm">').attr('name', `offer_lines[${i}][unit]`);
+                    const unitSelect = $('<select class="form-select form-select-sm">').attr('name', `offer_lines[${i}][unit]`).attr('aria-label', L.unit);
                     Object.entries(UNITS).forEach(([code, label]) => unitSelect.append(new Option(label, code)));
                     if (line.unit && !UNITS[line.unit]) unitSelect.append(new Option(line.unit, line.unit));
                     unitSelect.val(line.unit || 'box').on('change', e => { line.unit = e.target.value; });
                     row.append($('<td class="text-center" data-label="' + L.unit + '">').append(unitSelect));
                     row.append($('<td class="text-center" data-label="' + L.price + '">').append(
                         $('<input type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm offer-price" required>')
-                            .attr('name', `offer_lines[${i}][price]`)
+                            .attr('name', `offer_lines[${i}][price]`).attr('aria-label', L.price)
                             .val(line.price)
                             .on('input', e => { line.price = e.target.value; updateTotal(); })
                     ));

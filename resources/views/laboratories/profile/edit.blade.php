@@ -18,7 +18,7 @@
             border-radius: 0.5rem;
         }
         .card-header {
-            background: #0d9488;
+            background: #0f766e;
             color: white;
             font-weight: 600;
             padding: 1rem 1.5rem;
@@ -28,7 +28,7 @@
             padding: 1.5rem;
         }
         .btn-primary {
-            background: #0d9488;
+            background: #0f766e;
             border: none;
             color: white;
         }
@@ -39,7 +39,7 @@
         
         /* Select2 Custom Styling */
         .select2-container--default .select2-results__option--highlighted[aria-selected] {
-            background-color: #0d9488 !important;
+            background-color: #0f766e !important;
             color: white !important;
         }
         .select2-container--default .select2-results__option[aria-selected=true] {
@@ -64,11 +64,11 @@
         
         /* Switch styling */
         .form-check-input:checked {
-            background-color: #0d9488 !important;
-            border-color: #0d9488 !important;
+            background-color: #0f766e !important;
+            border-color: #0f766e !important;
         }
         .form-check-input:focus {
-            border-color: #0d9488;
+            border-color: #0f766e;
             outline: 0;
             box-shadow: 0 0 0 0.25rem rgba(13, 148, 136, 0.25);
         }

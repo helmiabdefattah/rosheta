@@ -12,7 +12,7 @@
     <script>
         tailwind.config = { theme: { extend: { fontFamily: { sans: ["{{ $ar ? 'Cairo' : 'Plus Jakarta Sans' }}", 'sans-serif'] } } } }
     </script>
-    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=7">
 </head>
 <body class="min-h-screen bg-gradient-to-br from-indigo-50 via-sky-50 to-cyan-50 flex items-center justify-center py-12 px-4 font-sans">
 

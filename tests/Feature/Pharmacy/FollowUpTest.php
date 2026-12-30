@@ -306,7 +306,7 @@ class FollowUpTest extends TestCase
     public function test_offer_message_time_and_rating_reach_the_patient_without_a_hidden_phone(): void
     {
         $request = $this->makeRequest($this->client, $this->address, $this->medicine);
-        $form = ['client_request_id' => $request->id, 'note' => 'Generic brand, call 0100 123 4567', 'delivery_minutes' => 60,
+        $form = ['client_request_id' => $request->id, 'note' => 'Generic brand, call 0100 123 4567', 'delivery_minutes' => 60, 'visit_price' => 0,
             'offer_lines' => [['medicine_id' => $this->medicine->id, 'quantity' => 1, 'unit' => 'box', 'price' => 20]]];
         $this->actingAs($this->staff)->post(route('offers.store'), ['delivery_minutes' => 7] + $form)->assertSessionHasErrors('delivery_minutes');
         $this->actingAs($this->staff)->post(route('offers.store'), $form)->assertSessionHasNoErrors();

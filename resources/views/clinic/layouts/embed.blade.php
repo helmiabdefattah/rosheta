@@ -26,7 +26,7 @@
         main select:focus, main textarea:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, .18); }
     </style>
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=7">
 </head>
 <body class="bg-slate-50 text-slate-800">
     <main class="max-w-5xl mx-auto px-4 py-5">

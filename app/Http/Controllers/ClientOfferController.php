@@ -19,7 +19,7 @@ class ClientOfferController extends Controller
 
         // Start with base query
         $query = ClientRequest::where('client_id', $client->id)
-            ->with(['insuranceCompany'])
+            ->with(['insuranceCompany'])->withCount('lines')
             ->with([
                 'offers' => function($query) use ($filterType) {
                     $query->whereIn('status', ['pending', 'accepted'])
@@ -44,7 +44,7 @@ class ClientOfferController extends Controller
                                 $lineQuery->where('item_type', $filterType);
                             });
                         })
-                        ->latest();
+                        ->orderByRaw("status = 'accepted' desc")->orderBy('total_price')->orderBy('id');
                 }
             ])
             ->when($filterType !== 'all', function($q) use ($filterType) {

@@ -23,7 +23,7 @@
 		window.UserConfig = { notificationSound: {{ auth()->user()->notification_sound ? 'true' : 'false' }} };
 	</script>
 	@stack('styles')
-	<link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
+	<link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=7">
 </head>
 {{-- Made for a phone in one hand: one column, big buttons, no side menu. --}}
 <body class="bg-gray-100 text-slate-800 font-sans antialiased">

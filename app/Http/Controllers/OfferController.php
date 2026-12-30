@@ -173,7 +173,9 @@ class OfferController extends Controller
                 'offer_lines.*.medicine_id' => 'required|exists:medicines,id',
                 'offer_lines.*.quantity' => 'nullable|integer|min:1|max:1000',
                 'offer_lines.*.unit' => 'nullable|string|max:20',
-            ]);
+                // 0 is free delivery: it must be the pharmacy's choice, not a forgotten field.
+                'visit_price' => 'required',
+            ], ['visit_price.required' => $ar ? 'اكتب سعر التوصيل (0 إذا كان مجانيًا).' : 'Enter the delivery fee (0 if it is free).']);
         }
 
         $laboratoryId = $isLab ? ($user->laboratory_id ?: $request->laboratory_id) : null;
@@ -192,7 +194,7 @@ class OfferController extends Controller
                 'price' => $request->input('visit_price', 0),
                 default => null,
             }
-            : (is_numeric($request->input('visit_price')) ? (float) $request->input('visit_price') : null);
+            : (float) $request->input('visit_price');
 
         // The patient pays what the lines and the fee add up to, whatever the browser sent.
         $total = (float) $visitPrice + collect($request->offer_lines)->sum(

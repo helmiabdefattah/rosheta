@@ -56,7 +56,7 @@
 	</style>
 
 	{{-- After Tailwind so card-table rules win over CDN preflight/utilities --}}
-	<link rel="stylesheet" href="{{ asset('css/mobile-stack-tables.css') }}?v=2">
+	<link rel="stylesheet" href="{{ asset('css/mobile-stack-tables.css') }}?v=3">
 
 	<script>
 		window.UserConfig = {
@@ -65,7 +65,7 @@
 	</script>
 
 	{{-- Shared design layer (background, cards, colours, width). --}}
-	<link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
+	<link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=7">
 	@stack('styles')
 </head>
 <body class="bg-gray-100 text-slate-800 font-sans antialiased overflow-hidden">
@@ -86,7 +86,7 @@
 					{{ app()->getLocale() === 'ar' ? 'مستشفى-أون' : 'Mostashfa-on' }}
 				</span>
 			</a>
-			<button id="close-sidebar" class="lg:hidden ms-auto text-slate-400 hover:text-white">
+			<button id="close-sidebar" type="button" aria-label="{{ app()->getLocale() === 'ar' ? 'إغلاق القائمة' : 'Close menu' }}" class="p-2.5 -me-2.5 lg:hidden ms-auto text-slate-400 hover:text-white">
 				<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></path></svg>
 			</button>
 		</div>
@@ -170,15 +170,15 @@
 		</div>
 	</aside>
 	<div class="flex-1 flex flex-col h-screen bg-gray-100 relative overflow-hidden">
-		<header class="h-16 bg-white flex items-center justify-between px-6 border-b border-gray-200 shadow-sm">
+		<header class="h-16 bg-white flex items-center justify-between px-4 sm:px-6 border-b border-gray-200 shadow-sm">
 			<div class="flex items-center gap-4">
-				<button type="button" id="open-sidebar" class="lg:hidden text-slate-600 p-1 rounded-lg hover:bg-slate-100" aria-label="Menu">
+				<button type="button" id="open-sidebar" class="lg:hidden shrink-0 w-11 h-11 -ms-2 inline-flex items-center justify-center text-slate-600 rounded-lg hover:bg-slate-100" aria-label="{{ app()->getLocale() === 'ar' ? 'القائمة' : 'Menu' }}">
 					<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
 				</button>
 				<div>
-					<h1 class="text-xl font-bold text-slate-800">@yield('page-title', app()->getLocale() === 'ar' ? 'لوحة التحكم' : 'Dashboard')</h1>
+					<h1 class="text-lg sm:text-xl font-bold text-slate-800">@yield('page-title', app()->getLocale() === 'ar' ? 'لوحة التحكم' : 'Dashboard')</h1>
 					@hasSection('page-description')
-						<p class="text-sm text-slate-500">@yield('page-description')</p>
+						<p class="hidden sm:block text-sm text-slate-500">@yield('page-description')</p>
 					@endif
 				</div>
 			</div>
@@ -188,7 +188,7 @@
 
 				<!-- Profile Dropdown -->
 				<div class="relative" x-data="{ open: false }">
-					<button @click="open = !open" class="flex items-center gap-3 focus:outline-none group">
+					<button @click="open = !open" aria-label="{{ app()->getLocale() === 'ar' ? 'حسابي' : 'My account' }}" class="min-h-[2.75rem] flex items-center gap-3 focus:outline-none group">
 						<div class="text-right hidden sm:block">
 							<p class="text-sm font-bold text-slate-800 leading-none">{{ $currentPharmacyName }}</p>
 							<p class="text-[11px] text-primary mt-1 leading-none uppercase tracking-wider font-semibold">{{ app()->getLocale() === 'ar' ? 'الصيدلية' : 'Pharmacy' }}</p>

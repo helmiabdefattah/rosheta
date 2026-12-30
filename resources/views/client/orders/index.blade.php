@@ -71,13 +71,13 @@
 	<!-- Filters -->
 	<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
 		<form method="GET" action="{{ route('client.orders.index') }}" class="flex flex-wrap items-center gap-3">
-			<select name="status" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary">
+			<select name="status" aria-label="{{ app()->getLocale() === 'ar' ? 'حالة الطلب' : 'Order status' }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary">
 				<option value="">{{ app()->getLocale() === 'ar' ? 'جميع الحالات' : 'All Statuses' }}</option>
 				@foreach(\App\Models\Order::statusLabels() as $value => $label)
 					<option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
 				@endforeach
 			</select>
-			<select name="paid" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary">
+			<select name="paid" aria-label="{{ app()->getLocale() === 'ar' ? 'حالة الدفع' : 'Payment' }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary">
 				<option value="">{{ app()->getLocale() === 'ar' ? 'جميع الطلبات' : 'All Orders' }}</option>
 				<option value="1" {{ request('paid') === '1' ? 'selected' : '' }}>
 					{{ app()->getLocale() === 'ar' ? 'مدفوع' : 'Paid' }}

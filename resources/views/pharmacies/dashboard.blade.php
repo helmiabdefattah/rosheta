@@ -101,11 +101,9 @@
                                     <dd class="text-slate-800 text-end">{{ $request->client->phone_number ?? 'N/A' }}</dd>
                                 </div>
                                 <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
-                                    <dt class="text-slate-500 shrink-0">{{ $l ? 'عدد الأدوية' : 'Medicines' }}</dt>
+                                    <dt class="text-slate-500 shrink-0">{{ $l ? 'الأدوية' : 'Medicines' }}</dt>
                                     <dd class="text-end">
-                                        <span class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
-                                            {{ $request->lines->where('item_type', 'medicine')->count() ?? 0 }} {{ $l ? 'دواء' : 'Medicine(s)' }}
-                                        </span>
+                                        @include('pharmacies.partials.request-medicines')
                                     </dd>
                                 </div>
                                 <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
@@ -129,7 +127,7 @@
                         <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'رقم الطلب' : 'Request ID' }}</th>
                         <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'العميل' : 'Client' }}</th>
                         <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الهاتف' : 'Phone' }}</th>
-                        <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'عدد الأدوية' : 'Medicines Count' }}</th>
+                        <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الأدوية' : 'Medicines' }}</th>
                         <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'العنوان' : 'Address' }}</th>
                         <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'تاريخ الإنشاء' : 'Created At' }}</th>
                         <th class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $l ? 'الإجراءات' : 'Actions' }}</th>
@@ -166,10 +164,8 @@
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span class="text-sm text-slate-600">{{ $request->client->phone_number ?? 'N/A' }}</span>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
-                                    {{ $request->lines->where('item_type', 'medicine')->count() ?? 0 }} {{ $l ? 'دواء' : 'Medicine(s)' }}
-                                </span>
+                            <td class="px-6 py-4">
+                                @include('pharmacies.partials.request-medicines')
                             </td>
                             <td class="px-6 py-4">
                                 <span class="text-sm text-slate-600">{{ $addrString }}</span>

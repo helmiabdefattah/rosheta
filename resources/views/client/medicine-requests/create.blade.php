@@ -105,7 +105,7 @@
 				>
 					<option value="">{{ app()->getLocale() === 'ar' ? 'اختر عنوانًا' : 'Select an address' }}</option>
 					@foreach($addresses as $address)
-						<option value="{{ $address->id }}">
+						<option value="{{ $address->id }}" @selected(old('client_address_id', $addresses->count() === 1 ? $address->id : null) == $address->id)>
 							{{ ($address->city->name ?? '') . ', ' . ($address->area->name ?? '') . ' - ' . ($address->address ?? '') }}
 						</option>
 					@endforeach
@@ -253,6 +253,7 @@
 		const searchingText = @json(app()->getLocale() === 'ar' ? 'جارٍ البحث…' : 'Searching…');
 		const placeholderSearch = @json($placeholderSearch);
 		const labelMedicine = @json($labelMedicine);
+		const removeLabel = @json(app()->getLocale() === 'ar' ? 'حذف' : 'Remove');
 		const selectMedicineText = @json($selectMedicineText);
 		const addressMedicineAlert = @json($addressMedicineAlert);
 		const qtyLabel = @json($qtyLabel);
@@ -290,24 +291,24 @@
 				<div class="medicine-item border border-gray-200 rounded-lg p-4" data-med-id="${rowId}">
 					<div class="flex items-center justify-between mb-3">
 						<span class="text-sm font-medium text-gray-700">${labelMedicine} ${medCounter}</span>
-						<button type="button" class="remove-med-btn text-red-600 hover:text-red-800">
+						<button type="button" aria-label="${removeLabel} ${labelMedicine} ${medCounter}" class="remove-med-btn w-11 h-11 -my-2 inline-flex items-center justify-center text-red-700 hover:text-red-900">
 							<i class="bi bi-trash"></i>
 						</button>
 					</div>
 					<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
 						<div class="md:col-span-2 min-w-0">
-                <select class="medicine-select w-full" name="medicines[${medCounter - 1}][medicine_id]">
+                <select aria-label="${labelMedicine} ${medCounter}" class="medicine-select w-full" name="medicines[${medCounter - 1}][medicine_id]">
 								<option value="">${selectMedicineText}</option>
 							</select>
 						</div>
 						<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 md:col-span-1 mt-2 md:mt-0">
 							<div>
-								<label class="block text-xs text-gray-600 mb-1">${qtyLabel}</label>
-								<input type="number" min="1" value="1" name="medicines[${medCounter - 1}][quantity]" class="medicine-qty w-full px-3 py-2 border border-gray-300 rounded-lg">
+								<label for="${rowId}_qty" class="block text-xs text-gray-600 mb-1">${qtyLabel}</label>
+								<input id="${rowId}_qty" type="number" min="1" value="1" name="medicines[${medCounter - 1}][quantity]" class="medicine-qty w-full px-3 py-2 border border-gray-300 rounded-lg">
 							</div>
 							<div>
-								<label class="block text-xs text-gray-600 mb-1">${unitLabel}</label>
-								<select name="medicines[${medCounter - 1}][unit]" class="medicine-unit w-full px-3 py-2 border border-gray-300 rounded-lg">
+								<label for="${rowId}_unit" class="block text-xs text-gray-600 mb-1">${unitLabel}</label>
+								<select id="${rowId}_unit" name="medicines[${medCounter - 1}][unit]" class="medicine-unit w-full px-3 py-2 border border-gray-300 rounded-lg">
 									${buildUnitOptions(['box','pack','piece'])}
 								</select>
 							</div>

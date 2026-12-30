@@ -48,7 +48,7 @@
         [x-cloak] { display: none !important; }
     </style>
     {{-- Shared design layer (background, cards, colours, width). --}}
-    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v=7">
     @stack('styles')
 </head>
 <body class="bg-gray-100 text-slate-800 font-sans antialiased overflow-hidden">
@@ -62,7 +62,7 @@
                 @endif
                 <span class="text-lg font-bold text-white">{{ app()->getLocale() === 'ar' ? 'طبيب' : 'Doctor' }}</span>
             </a>
-            <button id="close-sidebar" class="lg:hidden ms-auto text-slate-400 hover:text-white"><i class="bi bi-x-lg"></i></button>
+            <button id="close-sidebar" type="button" aria-label="{{ app()->getLocale() === 'ar' ? 'إغلاق القائمة' : 'Close menu' }}" class="p-2.5 -me-2.5 lg:hidden ms-auto text-slate-400 hover:text-white"><i class="bi bi-x-lg"></i></button>
         </div>
         @php $isAr = app()->getLocale() === 'ar'; @endphp
         <nav class="flex-1 overflow-y-auto p-4 sidebar-scroll">
