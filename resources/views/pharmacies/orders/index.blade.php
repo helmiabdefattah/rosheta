@@ -69,6 +69,9 @@
 										@if($client?->phone_number)
 											<a href="tel:{{ $client->phone_number }}" class="block text-xs text-primary hover:underline" dir="ltr">📞 {{ $client->phone_number }}</a>
 										@endif
+										@if(\App\Models\ClientRequest::deliveryOnly())
+											<div class="text-xs text-slate-500">{{ $l ? 'الهاتف والعنوان لدى المندوب فقط' : 'Only the delivery person has the phone and address' }}</div>
+										@endif
 										@if($addressText)
 											<div class="text-xs text-slate-500 mt-0.5 max-w-[16rem]">📍 <bdi>{{ $addressText }}</bdi></div>
 										@endif

@@ -138,10 +138,16 @@ class Offer extends Model
             // The rating stays: it helps choosing and names nobody.
             $rating = array_intersect_key($this->pharmacy?->getAttributes() ?? [], ['reviews_avg_rating' => 1, 'reviews_count' => 1]);
             $this->setRelation('pharmacy', (new Pharmacy)->forceFill(['name' => app()->getLocale() === 'ar' ? 'صيدلية' : 'Pharmacy'] + $rating));
-            $this->note = $this->note ? preg_replace('/\+?[\d٠-٩][\d٠-٩\s\-]{6,}/u', '***', $this->note) : null;
+            $this->note = self::withoutPhones($this->note);
         }
 
         return $this;
+    }
+
+    /** A phone number typed in a message would undo the hiding. */
+    public static function withoutPhones(?string $text): ?string
+    {
+        return $text ? preg_replace('/\+?[\d٠-٩][\d٠-٩\s\-]{6,}/u', '***', $text) : null;
     }
 
     /** Active staff of the pharmacy / lab behind this offer; whoever made it when there is none. */

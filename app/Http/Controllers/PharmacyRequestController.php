@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\ClientRequest;
 use App\Models\Pharmacy;
-use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -28,7 +27,7 @@ class PharmacyRequestController extends Controller
 			$term = $request->string('search');
 			$q->where(function ($qb) use ($term) {
 				$qb->where('id', 'like', "%{$term}%");
-				if (Setting::getBool(ClientRequest::HIDE_PATIENT_SETTING)) {
+				if (ClientRequest::hidesPatient()) {
 					return; // searching by phone would give it away
 				}
 				$qb->orWhereHas('client', function ($qq) use ($term) {
