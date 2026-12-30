@@ -238,18 +238,16 @@
 	<div>
 		<p class="text-base font-bold text-slate-900 mb-4">{{ $isAr ? 'نحن نفخر ب' : 'We are proud of' }}</p>
 		<div class="flex flex-wrap justify-center gap-6 sm:gap-10">
-			<div class="w-[100px] h-[100px] rounded-full bg-white border border-slate-200 shadow-md flex flex-col items-center justify-center p-2 text-center">
-				<span class="text-xl font-bold text-[#1B5E20]">100+</span>
-				<span class="text-[11px] font-semibold text-slate-600 leading-tight mt-1">{{ $isAr ? 'صيدلية' : 'Pharmacies' }}</span>
-			</div>
-			<div class="w-[100px] h-[100px] rounded-full bg-white border border-slate-200 shadow-md flex flex-col items-center justify-center p-2 text-center">
-				<span class="text-xl font-bold text-[#0D47A1]">150+</span>
-				<span class="text-[11px] font-semibold text-slate-600 leading-tight mt-1">{{ $isAr ? 'معمل تحاليل' : 'Labs' }}</span>
-			</div>
-			<div class="w-[100px] h-[100px] rounded-full bg-white border border-slate-200 shadow-md flex flex-col items-center justify-center p-2 text-center">
-				<span class="text-xl font-bold text-[#4A148C]">1000+</span>
-				<span class="text-[11px] font-semibold text-slate-600 leading-tight mt-1">{{ $isAr ? 'عميل راضٍ' : 'Happy clients' }}</span>
-			</div>
+			@foreach([
+				['#1B5E20', $facts['pharmacies'], $isAr ? 'صيدلية' : 'Pharmacies'],
+				['#0D47A1', $facts['labs'], $isAr ? 'معمل تحاليل' : 'Test labs'],
+				['#4A148C', $facts['clients'], $isAr ? 'عميل مسجّل' : 'Registered clients'],
+			] as [$color, $number, $label])
+				<div class="w-[100px] h-[100px] rounded-full bg-white border border-slate-200 shadow-md flex flex-col items-center justify-center p-2 text-center">
+					<span class="text-xl font-bold" style="color: {{ $color }}">{{ number_format($number) }}</span>
+					<span class="text-[11px] font-semibold text-slate-600 leading-tight mt-1">{{ $label }}</span>
+				</div>
+			@endforeach
 		</div>
 	</div>
 

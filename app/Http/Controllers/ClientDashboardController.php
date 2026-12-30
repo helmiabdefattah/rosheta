@@ -64,6 +64,13 @@ class ClientDashboardController extends Controller
             ->whereHas('request', fn ($q) => $q->where('client_id', $client->id)->where('status', 'pending'))
             ->count();
 
+        // Site-wide totals shown at the bottom of the home page.
+        $facts = [
+            'pharmacies' => \App\Models\Pharmacy::where('is_active', true)->count(),
+            'labs' => \App\Models\Laboratory::where('is_active', true)->where('type', 'test')->count(),
+            'clients' => \App\Models\Client::count(),
+        ];
+
         // Client visits with reviews
         $visits = NurseVisit::with(['request.client', 'review', 'offer'])
             ->whereHas('request', fn($q) => $q->where('client_id', $client->id))
@@ -171,6 +178,7 @@ class ClientDashboardController extends Controller
             'stats',
             'recentRequests',
             'waitingOffers',
+            'facts',
             'visits',
             'availableBonusPoints',
             'governorates',

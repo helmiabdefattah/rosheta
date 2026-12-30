@@ -257,7 +257,9 @@ class PharmacyOrderCycleTest extends TestCase
         $this->sendOffer($cheap, $request, $medicine, 30)->assertSessionHasNoErrors();
         $this->sendOffer($dear, $request, $medicine, 120)->assertSessionHasNoErrors();
         $this->actingAs($client, 'client')->get(route('client.offers.index'))->assertOk()->assertSeeInOrder(['Cheap', 'Dear']);
-        $this->actingAs($client, 'client')->get(route('client.dashboard'))->assertOk()->assertViewHas('waitingOffers', 2);
+        $this->actingAs($client, 'client')->get(route('client.dashboard'))->assertOk()->assertViewHas('waitingOffers', 2)
+            ->assertViewHas('facts', fn ($facts) => $facts['pharmacies'] === \App\Models\Pharmacy::where('is_active', true)->count() && $facts['clients'] === \App\Models\Client::count())
+            ->assertDontSee('1000+');
     }
 
     public function test_guests_cannot_reach_offer_or_prescription_routes(): void
