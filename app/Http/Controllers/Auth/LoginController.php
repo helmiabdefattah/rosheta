@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\User;
+use App\Support\LoginLimiter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -76,12 +77,15 @@ class LoginController extends Controller
         $password = $request->password;
         $remember = $request->filled('remember');
 
+        LoginLimiter::attempt($login, $request->ip(), 'email');
+
         // First, try to authenticate as a User (admin/lab owner) - only by email
         $user = User::where(function($query) use ($login) {
             $query->where('email', $login)
                 ->orWhere('phone_number', $login);
         })->first();
         if ($user && Hash::check($password, $user->password)) {
+            LoginLimiter::passed($login, $request->ip());
             if (! $user->is_active) {
                 throw ValidationException::withMessages([
                     'email' => [
@@ -148,6 +152,7 @@ class LoginController extends Controller
         })->first();
 
         if ($client && Hash::check($password, $client->password)) {
+            LoginLimiter::passed($login, $request->ip());
             Auth::guard('client')->login($client, $remember);
             $request->session()->regenerate();
 
