@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\ClientAddress;
 use App\Models\User;
+use App\Support\LoginLimiter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -78,8 +79,11 @@ class AuthController extends Controller
 
         $password = (string) $request->input('password');
 
+        LoginLimiter::attempt($login, $request->ip(), 'login');
+
         $staffUser = $this->findUserByLogin($login);
         if ($staffUser && Hash::check($password, $staffUser->password)) {
+            LoginLimiter::passed($login, $request->ip());
             // Same rule as the website: a deactivated account cannot sign in.
             if (! $staffUser->is_active) {
                 throw ValidationException::withMessages([
@@ -110,6 +114,7 @@ class AuthController extends Controller
             ]);
         }
 
+        LoginLimiter::passed($login, $request->ip());
         $this->applyOptionalFcm($client, $request);
 
         $token = $client->createToken('auth_token')->plainTextToken;
