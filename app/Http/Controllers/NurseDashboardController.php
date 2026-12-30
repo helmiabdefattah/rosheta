@@ -27,7 +27,7 @@ class NurseDashboardController extends Controller
 
 		// 4. Get nurse's offers and visits
 		$offers = $nurse->offers()->with('request')->latest()->paginate(10);
-		$visits = $nurse->visits()->with(['request', 'offer'])->latest()->paginate(10);
+		$visits = $nurse->visits()->with(['request.client', 'request.address.area.city', 'offer'])->latest()->paginate(10);
 
         // 5. Build areaMap for this single nurse (CORRECTED)
         $allAreaIds = is_array($nurse->area_ids) ? $nurse->area_ids : [];

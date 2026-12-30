@@ -80,16 +80,16 @@
                 <tr>
                     <td class="px-4 py-3 whitespace-nowrap">{{ $appt->scheduled_at?->format('Y-m-d H:i') }}</td>
                     <td class="px-4 py-3">
-                        @if ($appt->client)
+                        @if ($appt->client && $appt->isAccepted())
                             <a href="{{ route('practice.patients.show', $appt->client) }}"
                                class="font-medium text-indigo-600 hover:text-indigo-800 hover:underline">
                                 {{ $appt->client->name }}
                             </a>
                         @else
-                            <span class="font-medium text-slate-800">—</span>
+                            <span class="font-medium text-slate-800">{{ $appt->client?->name ?? '—' }}</span>
                         @endif
-                        @if ($appt->client?->phone_number)
-                            <div class="text-xs text-slate-400" dir="ltr">📞 {{ $appt->client->phone_number }}</div>
+                        @if ($appt->patientPhone())
+                            <div class="text-xs text-slate-400" dir="ltr">📞 {{ $appt->patientPhone() }}</div>
                         @endif
                     </td>
                     <td class="px-4 py-3">{{ $appt->typeLabel() }}</td>

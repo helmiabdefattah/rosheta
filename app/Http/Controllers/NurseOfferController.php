@@ -68,7 +68,8 @@ class NurseOfferController extends Controller
 			->whereNotIn('id', $existingOfferedIds)
 			->orderByDesc('created_at')
 			->limit(50)
-			->get();
+			->get()
+			->each(fn ($r) => $r->maskForNurse());
         $nurses = Nurse::with('user')->orderByDesc('id')->paginate(15);
 
         $allAreaIds = collect($nurses->items())

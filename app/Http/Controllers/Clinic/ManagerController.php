@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Clinic;
 use App\Http\Controllers\Clinic\Concerns\ClinicContext;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\ClientRequest;
 use App\Models\Collection;
 use App\Models\InsuranceCollection;
 use App\Models\InsuranceCompany;
@@ -73,10 +74,12 @@ class ManagerController extends Controller
                 fn ($q2) => $q2->where('insurance_company_id', $companyId)
             ))
             // Match on the patient's name or phone number.
-            ->when($search !== '', fn ($q) => $q->whereHas(
-                'client',
-                fn ($q2) => $q2->where('name', 'like', "%{$search}%")
-                    ->orWhere('phone_number', 'like', "%{$search}%")
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
+                ->whereHas('client', fn ($q2) => $q2->where('name', 'like', "%{$search}%"))
+                // Finding a booking not accepted yet by phone would give the phone away.
+                ->orWhere(fn ($q) => $q
+                    ->when(ClientRequest::hidesPatient(), fn ($q) => $q->accepted())
+                    ->whereHas('client', fn ($q2) => $q2->where('phone_number', 'like', "%{$search}%")))
             ))
             ->with(['client', 'items', 'collections', 'insurance.insuranceCompany'])
             ->orderByDesc('scheduled_at')

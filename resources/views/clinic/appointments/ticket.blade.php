@@ -98,8 +98,8 @@
         {{-- Patient --}}
         <div class="label">{{ __('app.ticket.patient') }}</div>
         <div class="name">{{ $appointment->client->name }}</div>
-        @if($appointment->client->phone_number)
-            <div class="row"><span>{{ __('app.common.phone') }}</span><span class="v">{{ $appointment->client->phone_number }}</span></div>
+        @if($appointment->patientPhone())
+            <div class="row"><span>{{ __('app.common.phone') }}</span><span class="v">{{ $appointment->patientPhone() }}</span></div>
         @endif
         <div class="row">
             <span>{{ __('app.common.gender') }}</span>

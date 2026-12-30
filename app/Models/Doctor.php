@@ -58,6 +58,14 @@ class Doctor extends Model implements HasMedia
         return $this->hasMany(Clinic::class);
     }
 
+    /** Patients with an accepted visit to this doctor or their clinic: the only files it may open. */
+    public function patients(): \Illuminate\Database\Eloquent\Builder
+    {
+        return Client::whereIn('id', Appointment::accepted()->whereNotNull('client_id')
+            ->where(fn ($q) => $q->where('doctor_id', $this->id)->orWhere('clinic_id', $this->activeClinic()?->id))
+            ->select('client_id'));
+    }
+
     /** Session key holding the clinic the user picked in the practice workspace. */
     public const ACTIVE_CLINIC_SESSION_KEY = 'practice.clinic_id';
 

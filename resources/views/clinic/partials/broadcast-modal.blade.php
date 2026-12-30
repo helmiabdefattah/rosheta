@@ -89,7 +89,7 @@
                         @foreach ($bAudience as $bAppt)
                             @php $bClient = $bAppt->client; @endphp
                             <li data-broadcast-row
-                                data-search="{{ Str::lower($bClient->name.' '.$bClient->phone_number) }}">
+                                data-search="{{ Str::lower($bClient->name.' '.$bAppt->patientPhone()) }}">
                                 <label class="flex items-center gap-2 px-3 py-2 cursor-pointer hover:bg-slate-50">
                                     <input type="checkbox" name="client_ids[]" value="{{ $bClient->id }}" checked
                                            onchange="updateBroadcastCount()"
@@ -99,7 +99,7 @@
                                         <span class="block text-[11px] text-slate-400 truncate">
                                             @if ($bAppt->queue_number)#{{ $bAppt->queue_number }} · @endif
                                             {{ $bAppt->scheduled_at?->format('H:i') }}
-                                            @if ($bClient->phone_number) · {{ $bClient->phone_number }}@endif
+                                            @if ($bAppt->patientPhone()) · {{ $bAppt->patientPhone() }}@endif
                                         </span>
                                     </span>
                                 </label>

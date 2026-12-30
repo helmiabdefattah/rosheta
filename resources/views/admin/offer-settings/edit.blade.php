@@ -35,11 +35,11 @@
             <input type="checkbox" name="hide_patient" value="1" @checked($hidePatient)
                    class="mt-1 h-5 w-5 text-primary focus:ring-primary border-gray-300 rounded">
             <span>
-                <span class="block text-sm font-bold text-slate-900">{{ $ar ? 'إخفاء هاتف المريض وعنوانه التفصيلي عن الصيدليات والمعامل' : 'Hide the patient\'s phone and street from pharmacies and labs' }}</span>
+                <span class="block text-sm font-bold text-slate-900">{{ $ar ? 'إخفاء هاتف المريض وعنوانه التفصيلي عن مقدمي الخدمة' : 'Hide the patient\'s phone and street from providers' }}</span>
                 <span class="block text-xs text-slate-500 mt-1 leading-relaxed">
                     {{ $ar
-                        ? 'ترى الصيدلية أو المعمل المنطقة فقط قبل قبول العرض، ثم يظهر الهاتف والعنوان لمن قُبل عرضه.'
-                        : 'Before an offer is accepted, pharmacies and labs see only the area. The one whose offer is accepted then sees the phone and address.' }}
+                        ? 'ترى الصيدليات والمعامل والممرضون المنطقة فقط قبل قبول العرض، ثم يظهر الهاتف والعنوان لمن قُبل عرضه. وترى العيادة الهاتف بعد تأكيد الحجز.'
+                        : 'Before an offer is accepted, pharmacies, labs and home nurses see only the area. The one whose offer is accepted then sees the phone and address. Clinics see the phone once they confirm the booking.' }}
                 </span>
             </span>
         </label>

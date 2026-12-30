@@ -305,11 +305,15 @@
                     <td class="block md:table-cell md:px-4 md:py-3">
                         {{-- Opens the patient's file: past visits, what they owe,
                              and collecting for visits never paid on the day. --}}
+                        @if ($appt->isAccepted())
                         <a href="{{ route('practice.patients.show', $appt->client) }}"
                            class="font-semibold text-indigo-700 hover:text-indigo-900 hover:underline text-base md:text-sm">
                             {{ $appt->client->name }}
                         </a>
-                        <div class="text-xs text-slate-400">{{ $appt->client->phone_number }}</div>
+                        @else
+                        <span class="font-semibold text-slate-800 text-base md:text-sm">{{ $appt->client->name }}</span>
+                        @endif
+                        <div class="text-xs text-slate-400">{{ $appt->patientPhone() }}</div>
                         @include('clinic.partials.insurance-badge', ['appt' => $appt])
                     </td>
                     <td class="flex justify-between md:table-cell md:px-4 md:py-3 border-t border-slate-100 mt-2 pt-2 md:border-0 md:mt-0 md:pt-0">
@@ -381,10 +385,12 @@
                                     <div class="border-t border-slate-100 my-1"></div>
 
                                     {{-- View profile --}}
+                                    @if ($appt->isAccepted())
                                     <a href="{{ route('practice.patients.show', $appt->client) }}"
                                        class="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
                                         <span class="w-5">👤</span> {{ __('app.assistant.view_profile') }}
                                     </a>
+                                    @endif
 
                                     {{-- Print on the clinic's Bluetooth ticket printer (via staff mobile app) --}}
                                     <button type="button" onclick="printTicketBt({{ $appt->id }}, this)"
@@ -393,10 +399,10 @@
                                     </button>
 
                                     {{-- Edit patient file --}}
-                                    <button type="button" onclick="toggle('edit-{{ $appt->id }}')"
+                                    @if ($appt->isAccepted())<button type="button" onclick="toggle('edit-{{ $appt->id }}')"
                                             class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 text-start">
                                         <span class="w-5">✏️</span> {{ __('app.patient.edit') }}
-                                    </button>
+                                    </button>@endif
 
                                     {{-- Upload attachment --}}
                                     <button type="button" onclick="toggle('upload-{{ $appt->id }}')"
@@ -654,6 +660,7 @@
                 </tr>
 
                 {{-- Edit patient file --}}
+                @if ($appt->isAccepted())
                 <tr id="edit-{{ $appt->id }}" class="hidden">
                     <td colspan="7" class="block md:table-cell px-4 py-4 bg-indigo-50/50 rounded-xl md:rounded-none mb-3 md:mb-0">
                         @php $ep = $appt->client; @endphp
@@ -726,6 +733,7 @@
                         </form>
                     </td>
                 </tr>
+                @endif
             @empty
                 <tr class="block md:table-row">
                     <td colspan="7" class="block md:table-cell px-4 py-10 text-center text-slate-400 bg-white rounded-xl md:rounded-none">
@@ -827,9 +835,7 @@
                     ])>
                     <td class="block md:table-cell md:px-4 md:py-3">
                         <div class="font-semibold text-slate-900">{{ $req->client->name }}</div>
-                        @if ($req->client->phone_number)
-                            <div class="text-xs text-slate-400">{{ $req->client->phone_number }}</div>
-                        @endif
+                        <div class="text-xs text-slate-400">{{ $req->patientPhone() ?? (app()->getLocale() === 'ar' ? 'الهاتف يظهر بعد تأكيد الحجز' : 'Phone shown after you confirm') }}</div>
                     </td>
                     <td class="flex justify-between md:table-cell md:px-4 md:py-3 border-t border-slate-100 mt-2 pt-2 md:border-0 md:mt-0 md:pt-0">
                         <span class="md:hidden text-xs uppercase text-slate-400">{{ __('app.table.type') }}</span>

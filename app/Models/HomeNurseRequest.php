@@ -175,6 +175,18 @@ class HomeNurseRequest extends Model
 		$locale = app()->getLocale();
 		return $translations[$this->service_type][$locale] ?? $this->service_type;
 	}
+    /** Nurses see the area but not the street until the patient accepts their offer. For display only. */
+    public function maskForNurse(): static
+    {
+        if (ClientRequest::hidesPatient()) {
+            $this->address?->setAttribute('address', null)->setAttribute('location', null);
+            $this->medical_notes = Offer::withoutPhones($this->medical_notes);
+            $this->medical_condition = Offer::withoutPhones($this->medical_condition);
+        }
+
+        return $this;
+    }
+
     public function scopeRequestsList($query, Nurse $nurse = null)
     {
         return $query
