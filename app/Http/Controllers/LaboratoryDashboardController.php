@@ -68,7 +68,8 @@ class LaboratoryDashboardController extends Controller
             ])
             ->orderBy('created_at', 'desc')
             ->limit(5)
-            ->get();
+            ->get()
+            ->each(fn ($r) => $r->maskForLaboratory());
 
         return view('laboratories.dashboard', compact(
             'laboratory',

@@ -64,8 +64,10 @@ class LaboratoryRequestController extends Controller
             $query->where(function($q) use ($search) {
                 $q->where('id', 'like', "%{$search}%")
                     ->orWhereHas('client', function($q) use ($search) {
-                        $q->where('name', 'like', "%{$search}%")
-                            ->orWhere('phone_number', 'like', "%{$search}%");
+                        $q->where('name', 'like', "%{$search}%");
+                        if (! ClientRequest::hidesPatient()) { // finding it by phone would give it away
+                            $q->orWhere('phone_number', 'like', "%{$search}%");
+                        }
                     });
             });
         }
@@ -74,7 +76,7 @@ class LaboratoryRequestController extends Controller
             $query->where('type', $request->request_type);
         }
         $requests = $query->paginate(15);
-//        dd($requests);
+        $requests->each(fn ($r) => $r->maskForLaboratory());
 
         return view('laboratories.requests.index', compact('requests', 'laboratory'));
     }}

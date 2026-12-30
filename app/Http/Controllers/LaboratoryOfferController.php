@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClientRequest;
 use App\Models\Offer;
 use App\Models\Laboratory;
 use App\Models\Attachment;
@@ -252,10 +253,11 @@ class LaboratoryOfferController extends Controller
             $search = $request->search;
             $query->where(function($q) use ($search) {
                 $q->where('id', 'like', "%{$search}%")
-                  ->orWhereHas('request.client', function($q) use ($search) {
-                      $q->where('name', 'like', "%{$search}%")
-                        ->orWhere('phone_number', 'like', "%{$search}%");
-                  });
+                  ->orWhereHas('request.client', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+                  // Finding an offer that did not win by phone would give the phone away.
+                  ->orWhere(fn ($q) => $q
+                      ->when(ClientRequest::hidesPatient(), fn ($q) => $q->where('status', 'accepted'))
+                      ->whereHas('request.client', fn ($q) => $q->where('phone_number', 'like', "%{$search}%")));
             });
         }
 

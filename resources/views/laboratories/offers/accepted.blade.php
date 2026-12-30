@@ -69,8 +69,11 @@
                                 <td class="px-6 py-4 whitespace-nowrap" data-label="{{ $l ? 'العميل' : 'Client' }}">
                                     <div>
                                         <span class="text-sm font-medium text-slate-800">{{ $offer->request->client->name ?? 'N/A' }}</span>
-                                        @if($offer->request->client)
-                                            <br><span class="text-xs text-slate-500">{{ $offer->request->client->phone_number ?? '' }}</span>
+                                        @if($offer->request->client?->phone_number)
+                                            <br><a href="tel:{{ $offer->request->client->phone_number }}" class="text-xs text-primary hover:underline" dir="ltr">{{ $offer->request->client->phone_number }}</a>
+                                        @endif
+                                        @if($address = $offer->request->address)
+                                            <div class="text-xs text-slate-500 mt-0.5 whitespace-normal max-w-[16rem]">📍 <bdi>{{ collect([$address->address, $address->area?->name, $address->city?->name])->filter()->implode(', ') }}</bdi></div>
                                         @endif
                                     </div>
                                 </td>

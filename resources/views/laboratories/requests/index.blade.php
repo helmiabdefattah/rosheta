@@ -15,7 +15,9 @@
                 <div class="flex-1 w-full min-w-0">
                     <label class="block text-sm font-medium text-gray-700 mb-2">{{ app()->getLocale() === 'ar' ? 'البحث' : 'Search' }}</label>
                     <input type="text" name="search" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                           placeholder="{{ app()->getLocale() === 'ar' ? 'ابحث برقم الطلب أو اسم العميل أو الهاتف...' : 'Search by Request ID, Client Name, or Phone...' }}"
+                           placeholder="{{ \App\Models\ClientRequest::hidesPatient()
+                               ? (app()->getLocale() === 'ar' ? 'ابحث برقم الطلب أو اسم العميل...' : 'Search by Request ID or Client Name...')
+                               : (app()->getLocale() === 'ar' ? 'ابحث برقم الطلب أو اسم العميل أو الهاتف...' : 'Search by Request ID, Client Name, or Phone...') }}"
                            value="{{ request('search') }}">
                 </div>
                 <div class="w-full md:w-auto">
@@ -74,7 +76,7 @@
                                     <span class="text-sm text-slate-600">{{ $request->client->name ?? 'N/A' }}</span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap" data-label="{{ $l ? 'الهاتف' : 'Phone' }}">
-                                    <span class="text-sm text-slate-600">{{ $request->client->phone_number ?? 'N/A' }}</span>
+                                    <span class="text-sm text-slate-600">{{ $request->client?->phone_number ?? ($l ? 'يظهر بعد قبول العرض' : 'Shown after acceptance') }}</span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap" data-label="{{ $l ? 'عدد الفحوصات' : 'Tests Count' }}">
                                     <span class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">

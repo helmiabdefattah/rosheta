@@ -333,6 +333,60 @@ class FollowUpTest extends TestCase
         Setting::flushCache();
     }
 
+    public function test_labs_see_the_patients_phone_and_street_only_after_winning(): void
+    {
+        [$winner, $loser, $idle] = array_map(function ($name) {
+            $user = User::create(['name' => $name, 'email' => $name.'@lab.test', 'password' => 'secret-password']);
+            $lab = \App\Models\Laboratory::create(['name' => $name, 'user_id' => $user->id, 'is_active' => true, 'type' => 'test']);
+            $user->forceFill(['laboratory_id' => $lab->id, 'is_active' => true])->save();
+
+            return $user->fresh();
+        }, ['winner', 'loser', 'idle']);
+        $test = \App\Models\MedicalTest::create(['test_name_en' => 'CBC', 'test_name_ar' => 'صورة دم', 'type' => 'test']);
+        $request = ClientRequest::create(['client_id' => $this->client->id, 'client_address_id' => $this->address->id, 'type' => 'test', 'status' => 'pending',
+            'pregnant' => false, 'diabetic' => false, 'heart_patient' => false, 'high_blood_pressure' => false, 'images' => []]);
+        $request->lines()->create(['item_type' => 'test', 'medical_test_id' => $test->id, 'quantity' => 1, 'unit' => 'test']);
+        $sees = function (User $user, string $page, bool $visible) {
+            $response = $this->actingAs($user)->get($page)->assertOk()->assertSee($this->client->name);
+            $visible ? $response->assertSee('01099887766') : $response->assertDontSee('01099887766')->assertDontSee('12 Test St');
+
+            return $response;
+        };
+        $list = route('laboratories.requests.index');
+        $offers = route('laboratories.offers.index');
+        $search = fn (User $user, string $page, string $key, int $found) => $this->actingAs($user)->get($page.'?search=01099887766')
+            ->assertViewHas($key, fn ($rows) => $rows->total() === $found);
+
+        foreach ([$list, route('laboratories.dashboard'), route('offers.create', $request->id)] as $page) {
+            $sees($winner, $page, false);
+        }
+        $search($winner, $list, 'requests', 0);
+
+        [$won] = array_map(fn ($user) => Offer::create(['client_request_id' => $request->id, 'laboratory_id' => $user->laboratory_id, 'user_id' => $user->id,
+            'status' => 'pending', 'total_price' => 100, 'request_type' => 'test', 'visit_price' => 0]), [$winner, $loser]);
+        $sees($winner, $offers, false);
+        $search($winner, $offers, 'offers', 0);
+
+        app(OfferAcceptance::class)->accept($won, $this->client);
+        $sees($winner, $offers, true);
+        $search($winner, $offers, 'offers', 1);
+        $sees($loser, $offers, false);
+        $search($loser, $offers, 'offers', 0);
+        $sees($idle, $list, false); // still listed for labs that never offered
+
+        // Labs visit homes themselves, so "delivery person only" does not take the address from the winner.
+        $this->actingAs($this->makeAdmin())->put(route('admin.offer-settings.update'), ['delivery_only' => 1]);
+        $sees($winner, route('laboratories.offers.accepted'), true)->assertSee('12 Test St');
+        $sees($loser, $offers, false);
+
+        $this->actingAs($this->makeAdmin())->put(route('admin.offer-settings.update'), []);
+        $sees($idle, $list, true);
+
+        $quote = \App\Models\Quote::create(['model_type' => \App\Models\Laboratory::class, 'model_id' => $winner->laboratory_id, 'client_id' => $this->client->id, 'quote' => 'Price?']);
+        $this->actingAs($winner)->putJson(route('laboratories.quotes.update', $quote), ['reply' => '100'])->assertOk()->assertDontSee('01099887766');
+        Setting::flushCache();
+    }
+
     public function test_offer_message_time_and_rating_reach_the_patient_without_a_hidden_phone(): void
     {
         $request = $this->makeRequest($this->client, $this->address, $this->medicine);

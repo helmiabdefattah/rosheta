@@ -117,7 +117,7 @@ class LaboratoryQuoteController extends Controller
                 'message' => app()->getLocale() === 'ar'
                     ? 'تم إرسال الرد بنجاح'
                     : 'Reply sent successfully',
-                'quote' => $quote->fresh(['client']),
+                'quote' => $quote->fresh(),
             ]);
         }
 
