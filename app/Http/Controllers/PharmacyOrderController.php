@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClientRequest;
 use App\Models\Order;
 use App\Models\Pharmacy;
 use App\Services\OrderWorkflow;
@@ -42,8 +43,10 @@ class PharmacyOrderController extends Controller
 			$query->where(function ($q) use ($term) {
 				$q->where('id', 'like', "%{$term}%")
 					->orWhereHas('request.client', function ($qq) use ($term) {
-						$qq->where('name', 'like', "%{$term}%")
-						   ->orWhere('phone_number', 'like', "%{$term}%");
+						$qq->where('name', 'like', "%{$term}%");
+						if (! ClientRequest::deliveryOnly()) { // finding it by phone would give it away
+							$qq->orWhere('phone_number', 'like', "%{$term}%");
+						}
 					});
 			});
 		}
@@ -53,6 +56,7 @@ class PharmacyOrderController extends Controller
 		}
 
 		$orders = $query->paginate(15)->withQueryString();
+		$orders->each(fn ($order) => $order->request?->maskForPharmacy());
 
 		return view('pharmacies.orders.index', compact('orders', 'pharmacy'));
 	}
@@ -113,6 +117,7 @@ class PharmacyOrderController extends Controller
 	{
 		$this->authorizeOrder($order);
 		$order->load(['pharmacy.area.city', 'request.client', 'request.address.area', 'request.address.city', 'offer', 'lines.medicine']);
+		$order->request?->maskForPharmacy();
 
 		return view('pharmacies.orders.invoice', compact('order'));
 	}

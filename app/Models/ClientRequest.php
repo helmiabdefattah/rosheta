@@ -103,16 +103,30 @@ class ClientRequest extends Model
     }
 
     public const HIDE_PATIENT_SETTING = 'offers.hide_patient';
+    public const DELIVERY_ONLY_SETTING = 'offers.patient_delivery_only';
+
+    /** Hidden before acceptance: on unless an admin turns it off. */
+    public static function hidesPatient(): bool
+    {
+        return self::deliveryOnly() || Setting::getBool(self::HIDE_PATIENT_SETTING, true);
+    }
+
+    /** Hidden from the pharmacy after acceptance too: only the delivery person sees them. */
+    public static function deliveryOnly(): bool
+    {
+        return Setting::getBool(self::DELIVERY_ONLY_SETTING);
+    }
 
     /**
-     * With the admin setting on, pharmacies see the patient's area but not their
-     * phone or street until one of them wins the request. For display only.
+     * Pharmacies see the patient's area but not their phone or street until one
+     * of them wins the request, or never (see deliveryOnly). For display only.
      */
     public function maskForPharmacy(): static
     {
-        if ($this->status === 'pending' && Setting::getBool(self::HIDE_PATIENT_SETTING)) {
+        if (self::deliveryOnly() || ($this->status === 'pending' && self::hidesPatient())) {
             $this->client?->setAttribute('phone_number', null);
             $this->address?->setAttribute('address', null)->setAttribute('location', null);
+            $this->note = Offer::withoutPhones($this->note);
         }
 
         return $this;

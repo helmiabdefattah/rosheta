@@ -44,6 +44,19 @@
             </span>
         </label>
 
+        <label class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" name="delivery_only" value="1" @checked($deliveryOnly)
+                   class="mt-1 h-5 w-5 text-primary focus:ring-primary border-gray-300 rounded">
+            <span>
+                <span class="block text-sm font-bold text-slate-900">{{ $ar ? 'إظهار هاتف المريض وعنوانه للمندوب فقط' : 'Show the patient\'s phone and street only to the delivery person' }}</span>
+                <span class="block text-xs text-slate-500 mt-1 leading-relaxed">
+                    {{ $ar
+                        ? 'لا تراهما الصيدلية حتى بعد قبول عرضها، ولا في الفاتورة. يراهما المندوب بعد أن يأخذ الطلب. لا تفعّله إذا كانت الصيدليات توصّل بنفسها.'
+                        : 'The pharmacy never sees them, even after its offer is accepted or on the invoice. The delivery person sees them after taking the order. Leave it off if pharmacies deliver by themselves.' }}
+                </span>
+            </span>
+        </label>
+
         <button type="submit" class="px-6 py-2.5 bg-primary text-white rounded-lg font-bold text-sm hover:bg-blue-700 transition-colors">
             {{ $ar ? 'حفظ' : 'Save' }}
         </button>

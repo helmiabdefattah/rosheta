@@ -61,7 +61,12 @@
         </div>
         <div class="p-2 sm:p-0">
             @if($recentRequests->count() > 0)
-                @php $l = app()->getLocale() === 'ar'; @endphp
+                @php
+                    $l = app()->getLocale() === 'ar';
+                    $phoneHidden = \App\Models\ClientRequest::deliveryOnly()
+                        ? ($l ? 'لدى المندوب فقط' : 'Delivery person only')
+                        : ($l ? 'يظهر بعد قبول العرض' : 'Shown after acceptance');
+                @endphp
 
                 {{-- Mobile: real card layout (no <table>); does not depend on mobile-stack-tables.css --}}
                 <div class="lg:hidden space-y-3 px-1 pb-2">
@@ -98,7 +103,7 @@
                                 </div>
                                 <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
                                     <dt class="text-slate-500 shrink-0">{{ $l ? 'الهاتف' : 'Phone' }}</dt>
-                                    <dd class="text-slate-800 text-end">{{ $request->client->phone_number ?? 'N/A' }}</dd>
+                                    <dd class="text-slate-800 text-end">{{ $request->client?->phone_number ?? $phoneHidden }}</dd>
                                 </div>
                                 <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
                                     <dt class="text-slate-500 shrink-0">{{ $l ? 'الأدوية' : 'Medicines' }}</dt>
@@ -162,7 +167,7 @@
                                 <span class="text-sm text-slate-600">{{ $request->client->name ?? 'N/A' }}</span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="text-sm text-slate-600">{{ $request->client->phone_number ?? 'N/A' }}</span>
+                                <span class="text-sm text-slate-600">{{ $request->client?->phone_number ?? $phoneHidden }}</span>
                             </td>
                             <td class="px-6 py-4">
                                 @include('pharmacies.partials.request-medicines')

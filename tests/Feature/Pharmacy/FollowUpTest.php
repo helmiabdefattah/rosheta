@@ -288,18 +288,48 @@ class FollowUpTest extends TestCase
 
     public function test_the_patients_phone_and_street_can_be_hidden_until_acceptance(): void
     {
-        $request = $this->makeRequest($this->client, $this->address, $this->medicine);
+        $request = $this->makeRequest($this->client, $this->address, $this->medicine, ['note' => 'Urgent, call 0109 988 7766']);
         $pages = [route('pharmacies.requests.index'), route('pharmacies.dashboard'), route('offers.create', $request->id)];
-        $this->actingAs($this->staff)->get($pages[0])->assertSee('01099887766')->assertSee('12 Test St');
 
-        $this->actingAs($this->makeAdmin())->put(route('admin.offer-settings.update'), ['hide_patient' => 1]);
+        // Hidden unless an admin turns it off.
         foreach ($pages as $page) {
-            $this->actingAs($this->staff)->get($page)->assertOk()->assertDontSee('01099887766')->assertDontSee('12 Test St');
+            $this->actingAs($this->staff)->get($page)->assertOk()->assertDontSee('01099887766')->assertDontSee('12 Test St')->assertDontSee('0109 988 7766');
         }
+        $this->actingAs($this->staff)->get($pages[0])->assertSee('Urgent, call ***');
         $this->actingAs($this->staff)->get($pages[0].'?search=01099887766')->assertViewHas('requests', fn ($found) => $found->total() === 0);
+
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin)->put(route('admin.offer-settings.update'), []);
+        $this->actingAs($this->staff)->get($pages[0])->assertSee('01099887766')->assertSee('12 Test St');
+        $this->actingAs($admin)->put(route('admin.offer-settings.update'), ['hide_patient' => 1]);
+        $this->actingAs($this->staff)->get($pages[0])->assertDontSee('01099887766');
 
         app(OfferAcceptance::class)->accept($this->makeOffer($this->staff, $request, $this->medicine), $this->client);
         $this->actingAs($this->staff)->get(route('pharmacies.orders.index'))->assertSee('01099887766')->assertSee('12 Test St');
+        Setting::flushCache();
+    }
+
+    public function test_the_patients_phone_and_street_can_be_shown_to_the_delivery_person_only(): void
+    {
+        $request = $this->makeRequest($this->client, $this->address, $this->medicine, ['note' => 'Ring 0109 988 7766']);
+        app(OfferAcceptance::class)->accept($this->makeOffer($this->staff, $request, $this->medicine), $this->client);
+        $order = Order::latest('id')->first();
+        $pages = [route('pharmacies.orders.index'), route('pharmacies.orders.invoice', $order)];
+        foreach ($pages as $page) {
+            $this->actingAs($this->staff)->get($page)->assertSee('01099887766')->assertSee('12 Test St');
+        }
+
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin)->get(route('admin.offer-settings.edit'))->assertOk()->assertViewHas('hidePatient', true)->assertViewHas('deliveryOnly', false)->assertSee('name="delivery_only"', false);
+        $this->actingAs($admin)->put(route('admin.offer-settings.update'), ['delivery_only' => 1]);
+        foreach ($pages as $page) {
+            $this->actingAs($this->staff)->get($page)->assertOk()->assertSee($this->client->name)
+                ->assertDontSee('01099887766')->assertDontSee('12 Test St')->assertDontSee('0109 988 7766');
+        }
+        $this->actingAs($this->staff)->get($pages[0].'?search=01099887766')->assertViewHas('orders', fn ($found) => $found->total() === 0);
+
+        $this->assertTrue($this->workflow->assignDelivery($order, $this->courier));
+        $this->actingAs($this->courier)->get(route('delivery.orders.index', ['tab' => 'mine']))->assertSee('01099887766')->assertSee('12 Test St');
         Setting::flushCache();
     }
 
