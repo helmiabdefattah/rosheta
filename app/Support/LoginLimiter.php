@@ -6,12 +6,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-/**
- * Wrong-password limit shared by the website and the app sign-in.
- *
- * shortcut: counted per address, so guesses at one account from many addresses
- * are not stopped; add a per-account cap or a captcha if that shows up in the logs.
- */
+/** Wrong-password limit shared by the website and the app sign-in. */
 class LoginLimiter
 {
     private const PER_ACCOUNT = 5;
@@ -19,12 +14,20 @@ class LoginLimiter
     // High enough for a clinic or a mobile network sharing one address.
     private const PER_ADDRESS = 30;
 
+    // One account from all addresses together: changing address does not help a guesser.
+    private const PER_ACCOUNT_ANYWHERE = 20;
+
     private const WAIT_SECONDS = 600;
 
     /** Counted before the password is checked, so parallel guesses cannot slip through. */
     public static function attempt(string $login, ?string $ip, string $field): void
     {
-        foreach ([[self::accountKey($login, $ip), self::PER_ACCOUNT], [self::addressKey($ip), self::PER_ADDRESS]] as [$key, $max]) {
+        // This order: an address that must wait cannot use up somebody else's account.
+        foreach ([
+            [self::accountKey($login, $ip), self::PER_ACCOUNT],
+            [self::addressKey($ip), self::PER_ADDRESS],
+            [self::accountKey($login), self::PER_ACCOUNT_ANYWHERE],
+        ] as [$key, $max]) {
             if (RateLimiter::hit($key, self::WAIT_SECONDS) > $max) {
                 $minutes = max(1, (int) ceil(RateLimiter::availableIn($key) / 60));
 
@@ -42,9 +45,10 @@ class LoginLimiter
     {
         RateLimiter::clear(self::accountKey($login, $ip));
         RateLimiter::decrement(self::addressKey($ip), self::WAIT_SECONDS);
+        RateLimiter::decrement(self::accountKey($login), self::WAIT_SECONDS);
     }
 
-    private static function accountKey(string $login, ?string $ip): string
+    private static function accountKey(string $login, ?string $ip = 'anywhere'): string
     {
         // "010 123" and "010-123" are the same account.
         $digits = preg_replace('/\D/', '', $login);

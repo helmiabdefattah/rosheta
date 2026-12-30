@@ -71,6 +71,16 @@ class LoginLimitTest extends TestCase
         }
         $this->app('right-password')->assertStatus(422);
 
-        $this->withServerVariables(['REMOTE_ADDR' => '10.9.8.7'])->app('right-password')->assertOk();
+        // Same Cloudflare server, another visitor.
+        $this->withHeader('CF-Connecting-IP', '203.0.113.9')->app('right-password')->assertOk();
+    }
+
+    public function test_changing_address_does_not_give_endless_guesses_at_one_account(): void
+    {
+        for ($i = 0; $i < 20; $i++) {
+            $this->withHeader('CF-Connecting-IP', "203.0.113.{$i}")->app('wrong')->assertStatus(422);
+        }
+
+        $this->withHeader('CF-Connecting-IP', '203.0.113.200')->app('right-password')->assertStatus(422);
     }
 }
