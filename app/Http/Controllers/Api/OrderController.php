@@ -119,7 +119,7 @@ class OrderController extends Controller
                     'quantity' => $line->quantity,
                     'unit' => $line->unit,
                     'price' => $line->price,
-                ];
+                ] + $line->only($line::DIRECTIONS);
             }),
         ]);
     }

@@ -90,6 +90,9 @@
                                         @if($count < $asked)
                                             <span class="font-semibold text-amber-800">{{ $isAr ? "ناقص: طلبت {$asked}" : "Incomplete: you asked for {$asked}" }}</span>
                                         @endif
+                                        @if($offer->lines->contains(fn ($line) => filled($line->conflicts)))
+                                            <span class="font-semibold text-red-700">⚠ {{ $isAr ? 'اقرأ التنبيه' : 'Read the warning' }}</span>
+                                        @endif
                                     </summary>
                                     <ul class="space-y-1 p-3 bg-gray-50 rounded-lg text-sm text-gray-700">
                                         @foreach($offer->lines as $line)
@@ -98,7 +101,7 @@
                                                     <span class="min-w-0"><bdi>{{ $line->medicalTest->test_name_en ?? '—' }}</bdi>@if($line->medicalTest?->test_name_ar) ({{ $line->medicalTest->test_name_ar }})@endif</span>
                                                     <span class="shrink-0 font-medium">{{ number_format($line->price ?? 0, 2) }} {{ $cur }}</span>
                                                 @else
-                                                    <span class="min-w-0"><bdi>{{ $line->medicine->name ?? '—' }}</bdi></span>
+                                                    <span class="min-w-0"><bdi>{{ $line->medicine->name ?? '—' }}</bdi>@include('partials.medicine-directions')</span>
                                                     <span class="shrink-0 text-end whitespace-nowrap">
                                                         <span class="text-xs text-gray-600">{{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }} × {{ number_format($line->price ?? 0, 2) }}</span>
                                                         <span class="block font-medium text-gray-800">{{ number_format(($line->price ?? 0) * max(1, (int) $line->quantity), 2) }} {{ $cur }}</span>

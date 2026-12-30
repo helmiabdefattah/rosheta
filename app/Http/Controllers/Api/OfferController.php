@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ClientRequest;
 use App\Models\MedicalTestOffer;
 use App\Models\Offer;
+use App\Models\OfferLine;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use App\Models\Laboratory;
@@ -43,7 +44,7 @@ class OfferController extends Controller
             ->select('id', 'client_request_id', 'pharmacy_id', 'status', 'total_price', 'visit_price', 'insurance_supported', 'laboratory_id', 'note', 'delivery_minutes')
             ->with([
                 'pharmacy' => fn ($p) => $p->select('id', 'name')->withAvg('reviews', 'rating')->withCount('reviews'),
-                'lines:id,offer_id,medicine_id,quantity,unit,price',
+                'lines:id,offer_id,medicine_id,quantity,unit,price,'.implode(',', OfferLine::DIRECTIONS),
                 'lines.medicine:id,name,arabic',
                 'laboratory:id,name,phone',
                 'testLines:id,offer_id,medical_test_id',
@@ -242,7 +243,7 @@ class OfferController extends Controller
                 'pharmacy:id,name,address,phone',
                 'offer:id,total_price,visit_price,insurance_supported',
                 'deliveryUser:id,name,phone_number',
-                'lines:id,order_id,medicine_id,quantity,unit,price',
+                'lines:id,order_id,medicine_id,quantity,unit,price,'.implode(',', OfferLine::DIRECTIONS),
                 'lines.medicine:id,name,arabic',
             ]);
 

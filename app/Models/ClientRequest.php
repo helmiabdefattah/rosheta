@@ -117,6 +117,19 @@ class ClientRequest extends Model
         return Setting::getBool(self::DELIVERY_ONLY_SETTING);
     }
 
+    /** What the patient ticked about their health, in the reader's language. @return list<string> */
+    public function conditionLabels(): array
+    {
+        $ar = app()->getLocale() === 'ar';
+
+        return array_values(array_filter([
+            $this->pregnant ? ($ar ? 'حامل' : 'Pregnant') : null,
+            $this->diabetic ? ($ar ? 'سكر' : 'Diabetic') : null,
+            $this->heart_patient ? ($ar ? 'قلب' : 'Heart') : null,
+            $this->high_blood_pressure ? ($ar ? 'ضغط' : 'Blood pressure') : null,
+        ]));
+    }
+
     /**
      * Pharmacies see the patient's area but not their phone or street until one
      * of them wins the request, or never (see deliveryOnly). For display only.

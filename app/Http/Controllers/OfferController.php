@@ -175,6 +175,12 @@ class OfferController extends Controller
                 'offer_lines.*.medicine_id' => 'required|exists:medicines,id',
                 'offer_lines.*.quantity' => 'nullable|integer|min:1|max:1000',
                 'offer_lines.*.unit' => 'nullable|string|max:20',
+                'offer_lines.*.dose' => 'nullable|string|max:100',
+                'offer_lines.*.frequency' => 'nullable|string|max:100',
+                'offer_lines.*.duration' => 'nullable|string|max:100',
+                'offer_lines.*.start_after_days' => 'nullable|integer|min:0|max:365',
+                'offer_lines.*.advice' => 'nullable|string|max:500',
+                'offer_lines.*.conflicts' => 'nullable|string|max:500',
                 // 0 is free delivery: it must be the pharmacy's choice, not a forgotten field.
                 'visit_price' => 'required',
             ], ['visit_price.required' => $ar ? 'اكتب سعر التوصيل (0 إذا كان مجانيًا).' : 'Enter the delivery fee (0 if it is free).']);
@@ -239,7 +245,7 @@ class OfferController extends Controller
                         'medicine_id' => $isMedicine ? $line['medicine_id'] : null,
                         'quantity' => $isMedicine ? ($line['quantity'] ?? 1) : 1,
                         'unit' => $isMedicine ? ($line['unit'] ?? 'box') : 'test',
-                    ]);
+                    ] + ($isMedicine ? array_intersect_key($line, array_flip(OfferLine::DIRECTIONS)) : []));
                 }
             }
 

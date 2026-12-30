@@ -88,7 +88,7 @@
                         <tbody class="bg-white divide-y divide-gray-200">
                             @foreach($offer->lines as $line)
                                 <tr class="hover:bg-gray-50">
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $line->medicine->name ?? 'N/A' }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $line->medicine->name ?? 'N/A' }}@include('partials.medicine-directions')</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $line->quantity }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ ucfirst($line->unit) }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ number_format($line->price, 2) }} EGP</td>

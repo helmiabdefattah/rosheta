@@ -18,13 +18,13 @@
     <details class="mt-2 group">
         <summary class="cursor-pointer select-none text-xs font-medium text-gray-600 hover:text-primary list-none">
             <i class="bi bi-list-ul"></i>
-            {{ $isAr ? 'المحتويات' : 'Items' }} ({{ $lines->count() }})
+            {{ $lines->contains(fn ($line) => $line->hasDirections()) ? ($isAr ? 'الأصناف وطريقة الاستخدام' : 'Items and how to take them') : ($isAr ? 'المحتويات' : 'Items') }} ({{ $lines->count() }})
             <i class="bi bi-chevron-down text-[10px] transition group-open:rotate-180"></i>
         </summary>
         <ul class="mt-2 space-y-1 rounded-lg bg-gray-50 p-2 text-xs text-gray-700">
             @foreach($lines as $line)
                 <li class="flex items-start justify-between gap-3">
-                    <span class="min-w-0"><bdi>{{ $line->medicine->name ?? ($isAr ? 'تحليل / أشعة' : 'Test / scan') }}</bdi></span>
+                    <span class="min-w-0"><bdi>{{ $line->medicine->name ?? ($isAr ? 'تحليل / أشعة' : 'Test / scan') }}</bdi>@include('partials.medicine-directions')</span>
                     <span class="shrink-0 whitespace-nowrap text-gray-500">
                         {{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }} × {{ number_format((float) $line->price, 2) }}
                     </span>

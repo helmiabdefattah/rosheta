@@ -139,6 +139,11 @@ class Offer extends Model
             $rating = array_intersect_key($this->pharmacy?->getAttributes() ?? [], ['reviews_avg_rating' => 1, 'reviews_count' => 1]);
             $this->setRelation('pharmacy', (new Pharmacy)->forceFill(['name' => app()->getLocale() === 'ar' ? 'صيدلية' : 'Pharmacy'] + $rating));
             $this->note = self::withoutPhones($this->note);
+            foreach ($this->lines as $line) {
+                foreach (['dose', 'frequency', 'duration', 'advice', 'conflicts'] as $field) {
+                    $line->$field = self::withoutPhones($line->$field);
+                }
+            }
         }
 
         return $this;
