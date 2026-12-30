@@ -34,6 +34,8 @@ class OfferController extends Controller
         $clientRequest->load(['lines.medicine', 'lines.medicalTest']);
         if (auth()->user()->pharmacy_id) {
             $clientRequest->maskForPharmacy();
+        } elseif (auth()->user()->laboratory_id) {
+            $clientRequest->maskForLaboratory();
         }
 
         // Prepare tests array

@@ -636,7 +636,7 @@
                                 <div class="form-label">{{ app()->getLocale() === 'ar' ? 'عنوان العميل' : 'Client Address' }}</div>
                                 <div class="readonly-field">
                                     <div class="d-flex flex-column w-100">
-                                        <span>{{ $clientRequest->address->address ?? 'N/A' }}</span>
+                                        <span>{{ $clientRequest->address?->address ?? (! $clientRequest->address ? 'N/A' : ($isAr ? 'العنوان التفصيلي يظهر بعد قبول العرض' : 'Street shown after acceptance')) }}</span>
                                         <small class="text-muted">
                                             {{ $clientRequest->address->city->name ?? '' }}
                                             @if(!empty($clientRequest->address->area))

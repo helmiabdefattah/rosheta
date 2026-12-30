@@ -35,11 +35,11 @@
             <input type="checkbox" name="hide_patient" value="1" @checked($hidePatient)
                    class="mt-1 h-5 w-5 text-primary focus:ring-primary border-gray-300 rounded">
             <span>
-                <span class="block text-sm font-bold text-slate-900">{{ $ar ? 'إخفاء هاتف المريض وعنوانه التفصيلي عن الصيدليات' : 'Hide the patient\'s phone and street from pharmacies' }}</span>
+                <span class="block text-sm font-bold text-slate-900">{{ $ar ? 'إخفاء هاتف المريض وعنوانه التفصيلي عن الصيدليات والمعامل' : 'Hide the patient\'s phone and street from pharmacies and labs' }}</span>
                 <span class="block text-xs text-slate-500 mt-1 leading-relaxed">
                     {{ $ar
-                        ? 'ترى الصيدلية المنطقة فقط قبل قبول عرضها، ثم يظهر الهاتف والعنوان للصيدلية الفائزة.'
-                        : 'Before an offer is accepted, pharmacies see only the area. The winning pharmacy then sees the phone and address.' }}
+                        ? 'ترى الصيدلية أو المعمل المنطقة فقط قبل قبول العرض، ثم يظهر الهاتف والعنوان لمن قُبل عرضه.'
+                        : 'Before an offer is accepted, pharmacies and labs see only the area. The one whose offer is accepted then sees the phone and address.' }}
                 </span>
             </span>
         </label>
@@ -51,8 +51,8 @@
                 <span class="block text-sm font-bold text-slate-900">{{ $ar ? 'إظهار هاتف المريض وعنوانه للمندوب فقط' : 'Show the patient\'s phone and street only to the delivery person' }}</span>
                 <span class="block text-xs text-slate-500 mt-1 leading-relaxed">
                     {{ $ar
-                        ? 'لا تراهما الصيدلية حتى بعد قبول عرضها، ولا في الفاتورة. يراهما المندوب بعد أن يأخذ الطلب. لا تفعّله إذا كانت الصيدليات توصّل بنفسها.'
-                        : 'The pharmacy never sees them, even after its offer is accepted or on the invoice. The delivery person sees them after taking the order. Leave it off if pharmacies deliver by themselves.' }}
+                        ? 'لا تراهما الصيدلية حتى بعد قبول عرضها، ولا في الفاتورة. يراهما المندوب بعد أن يأخذ الطلب. لا تفعّله إذا كانت الصيدليات توصّل بنفسها. المعامل تراهما بعد قبول عرضها.'
+                        : 'The pharmacy never sees them, even after its offer is accepted or on the invoice. The delivery person sees them after taking the order. Leave it off if pharmacies deliver by themselves. Labs still see them after their offer is accepted.' }}
                 </span>
             </span>
         </label>

@@ -76,7 +76,7 @@
                                     <span class="text-sm text-slate-600">{{ $request->client->name ?? 'N/A' }}</span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap" data-label="{{ $l ? 'الهاتف' : 'Phone' }}">
-                                    <span class="text-sm text-slate-600">{{ $request->client->phone_number ?? 'N/A' }}</span>
+                                    <span class="text-sm text-slate-600">{{ $request->client?->phone_number ?? ($l ? 'يظهر بعد قبول العرض' : 'Shown after acceptance') }}</span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap" data-label="{{ $l ? 'عدد الفحوصات' : 'Tests Count' }}">
                                     <span class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">

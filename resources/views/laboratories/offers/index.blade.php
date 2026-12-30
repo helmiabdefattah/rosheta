@@ -57,6 +57,11 @@
                     <tbody class="bg-white divide-y divide-gray-200">
                         @foreach($offers as $offer)
                             @php
+                                $phone = $offer->status === 'accepted' || !\App\Models\ClientRequest::hidesPatient()
+                                    ? $offer->request?->client?->phone_number
+                                    : ($l ? 'الهاتف يظهر بعد القبول' : 'Phone shown after acceptance');
+                            @endphp
+                            @php
                                 $statusColors = [
                                     'pending' => 'bg-yellow-100 text-yellow-800',
                                     'accepted' => 'bg-green-100 text-green-800',
@@ -76,7 +81,7 @@
                                     <div>
                                         <span class="text-sm font-medium text-slate-800">{{ $offer->request->client->name ?? 'N/A' }}</span>
                                         @if($offer->request->client)
-                                            <br><span class="text-xs text-slate-500">{{ $offer->request->client->phone_number ?? '' }}</span>
+                                            <br><span class="text-xs text-slate-500">{{ $phone }}</span>
                                         @endif
                                     </div>
                                 </td>
@@ -145,7 +150,7 @@
                                         <div class="col-md-4">
                                             <strong>{{ app()->getLocale() === 'ar' ? 'العميل' : 'Client' }}:</strong><br>
                                             {{ $offer->request->client->name ?? 'N/A' }}<br>
-                                            <small class="text-muted">{{ $offer->request->client->phone_number ?? '' }}</small>
+                                            <small class="text-muted">{{ $phone }}</small>
                                         </div>
                                        @if($offer->visit_price > 0)
                                         <div class="col-md-4">

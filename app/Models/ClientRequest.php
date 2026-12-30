@@ -124,12 +124,30 @@ class ClientRequest extends Model
     public function maskForPharmacy(): static
     {
         if (self::deliveryOnly() || ($this->status === 'pending' && self::hidesPatient())) {
-            $this->client?->setAttribute('phone_number', null);
-            $this->address?->setAttribute('address', null)->setAttribute('location', null);
-            $this->note = Offer::withoutPhones($this->note);
+            $this->hideContact();
         }
 
         return $this;
+    }
+
+    /**
+     * The same for a lab that has not won this request, whatever its status: labs also
+     * list requests another lab won. The winner always sees them: labs visit homes themselves.
+     */
+    public function maskForLaboratory(): static
+    {
+        if (self::hidesPatient()) {
+            $this->hideContact();
+        }
+
+        return $this;
+    }
+
+    private function hideContact(): void
+    {
+        $this->client?->setAttribute('phone_number', null);
+        $this->address?->setAttribute('address', null)->setAttribute('location', null);
+        $this->note = Offer::withoutPhones($this->note);
     }
 
     /**
