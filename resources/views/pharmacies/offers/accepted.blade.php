@@ -30,7 +30,7 @@
 							<details class="text-xs font-normal text-slate-600">
 								<summary class="cursor-pointer py-1">{{ $l ? 'المحتويات' : 'Items' }} ({{ $offer->lines->count() }}) ▾</summary>
 								@foreach($offer->lines as $line)
-									<div><bdi>{{ $line->medicine->name ?? '—' }}</bdi> — {{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }} × {{ number_format((float) $line->price, 2) }}</div>
+									<div><bdi>{{ $line->medicine->name ?? '—' }}</bdi> — {{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }} × {{ number_format((float) $line->price, 2) }}@include('partials.medicine-directions')</div>
 								@endforeach
 							</details></div></td>
 						<td class="px-6 py-3" data-label="{{ $l ? 'الحالة' : 'Status' }}">

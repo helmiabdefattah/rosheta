@@ -48,6 +48,10 @@
             #offerLinesContainer tbody > tr.offer-line > .line-form { display: none; }
             #offerLinesContainer tbody > tr.offer-line > .line-official { grid-column: 1 / -1; font-size: 13px; }
             #offerLinesContainer tbody > tr.offer-line > .line-official::before { display: inline; margin-inline-end: 6px; }
+            /* The directions sit under their medicine as one card. */
+            #offerLinesContainer tbody > tr.offer-line:has(+ .offer-directions) { margin-bottom: 0; border-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+            #offerLinesContainer tbody > tr.offer-directions { border-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+            #offerLinesContainer tbody > tr.offer-directions > td { display: block; }
             #offerLinesContainer tbody > tr.offer-line > td:last-child { position: absolute; top: 4px; inset-inline-end: 8px; width: auto !important; }
         }
         /* The total and the send button stay in view while pricing. */
@@ -58,6 +62,7 @@
         /* A refused field scrolls clear of that bar. */
         #offerForm :is(input, select, textarea) { scroll-margin-block: 7rem; }
         summary.card-header { cursor: pointer; }
+        .offer-directions summary { cursor: pointer; line-height: 2.75rem; font-weight: 600; color: #0f766e; }
         /* Medicine names (mostly English) take their own direction inside Arabic pages. */
         .select2-selection__rendered, .select2-results__option { unicode-bidi: plaintext; text-align: start; }
         :root {
@@ -893,6 +898,9 @@
                 </span>
                         <button type="button" class="btn btn-light btn-sm" id="addOfferLineBtn">{{ app()->getLocale() === 'ar' ? 'إضافة عنصر' : 'Add Line' }}</button>
                     </div>
+                    @if($clientRequest->type === 'medicine' && $clientRequest->conditionLabels())
+                        <div class="px-3 pt-3 fw-semibold text-danger">⚠ {{ $isAr ? 'حالة المريض' : 'Patient health' }}: {{ implode($isAr ? '، ' : ', ', $clientRequest->conditionLabels()) }}</div>
+                    @endif
                     <div class="card-body" id="offerLinesContainer">
                         <div class="text-center text-muted" id="noOfferLinesMsg">{{ app()->getLocale() === 'ar' ? 'لا يوجد عناصر في العرض' : 'No offer lines added yet.' }}</div>
                     </div>
@@ -1110,7 +1118,31 @@
         ? ['medicine' => 'الدواء', 'form' => 'الشكل', 'official' => 'السعر الرسمي', 'quantity' => 'الكمية', 'unit' => 'الوحدة', 'price' => 'سعرك (جنيه)', 'remove' => 'إزالة', 'selectMedicine' => 'ابحث عن دواء', 'test' => 'التحليل', 'testAr' => 'بالعربي']
         : ['medicine' => 'Medicine', 'form' => 'Form', 'official' => 'Official price', 'quantity' => 'Quantity', 'unit' => 'Unit', 'price' => 'Your price (EGP)', 'remove' => 'Remove', 'selectMedicine' => 'Search a medicine', 'test' => 'Test', 'testAr' => 'Arabic name'];
 @endphp
+@php
+    $ar = app()->getLocale() === 'ar';
+    // field => [label, example, max length]
+    $directionFields = $ar ? [
+        'dose' => ['الجرعة', 'مثال: قرص واحد', 100], 'frequency' => ['عدد المرات', 'مثال: كل 8 ساعات', 100], 'duration' => ['المدة', 'مثال: 7 أيام', 100],
+        'advice' => ['ملاحظات ونصائح', 'مثال: بعد الأكل، واشرب ماءً كافيًا', 500], 'conflicts' => ['تعارضات وتحذيرات طبية', 'مثال: لا يؤخذ مع أدوية السيولة أو أثناء الحمل', 500],
+    ] : [
+        'dose' => ['Dose', 'e.g. 1 tablet', 100], 'frequency' => ['How often', 'e.g. every 8 hours', 100], 'duration' => ['For how long', 'e.g. 7 days', 100],
+        'advice' => ['Notes and advice', 'e.g. after meals, with plenty of water', 500], 'conflicts' => ['Medical conflicts and warnings', 'e.g. not with blood thinners or in pregnancy', 500],
+    ];
+    $directionChoices = $ar ? [
+        'dose' => ['نصف قرص', 'قرص واحد', 'قرصان', 'كبسولة واحدة', '5 مل', '10 مل', 'نقطة واحدة', 'نقطتان', 'طبقة رقيقة'],
+        'frequency' => ['مرة يوميًا', 'مرتين يوميًا', '3 مرات يوميًا', 'كل 6 ساعات', 'كل 8 ساعات', 'كل 12 ساعة', 'قبل النوم', 'عند اللزوم'],
+        'duration' => ['3 أيام', '5 أيام', '7 أيام', '10 أيام', '14 يومًا', 'شهر', 'علاج مستمر'],
+    ] : [
+        'dose' => ['1/2 tablet', '1 tablet', '2 tablets', '1 capsule', '5 ml', '10 ml', '1 drop', '2 drops', 'Thin layer'],
+        'frequency' => ['Once a day', 'Twice a day', '3 times a day', 'Every 6 hours', 'Every 8 hours', 'Every 12 hours', 'At bedtime', 'When needed'],
+        'duration' => ['3 days', '5 days', '7 days', '10 days', '14 days', '1 month', 'Long-term'],
+    ];
+    $startChoices = collect(\App\Models\OfferLine::START_DAYS)->map(fn ($d) => [$d, \App\Models\OfferLine::startLabel($d)]);
+@endphp
 @push('scripts')
+    @foreach($directionChoices as $field => $choices)
+        <datalist id="choices-{{ $field }}">@foreach($choices as $choice)<option value="{{ $choice }}">@endforeach</datalist>
+    @endforeach
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
@@ -1131,6 +1163,9 @@
         // Unit codes are stored; only the label is translated.
         const UNITS = @json($offerUnits);
         const L = @json($offerLabels);
+        const DIRECTION_FIELDS = @json($directionFields);
+        const START_CHOICES = @json($startChoices);
+        const DIRECTIONS_TITLE = @json($ar ? 'طريقة الاستخدام والتحذيرات (اختياري)' : 'How to take it and warnings (optional)');
         const requestLines = {!! json_encode($linesData ?? [], JSON_UNESCAPED_UNICODE) !!};
 
         let offerLines = [...requestLines];
@@ -1243,6 +1278,36 @@
             renderOfferLines();
         }
 
+        // Optional: dose, start day, advice and conflicts of one medicine.
+        function directionsRow(line, i) {
+            const grid = $('<div class="row g-2 pb-2">');
+            const add = (field, width, label, input) => {
+                const id = `line_${i}_${field}`;
+                grid.append($(`<div class="${width}">`).append(
+                    $('<label class="form-label small mb-1">').attr('for', id).text(label),
+                    input.attr({ id, name: `offer_lines[${i}][${field}]` })
+                        .val(line[field] ?? (field === 'start_after_days' ? 0 : ''))
+                        .on('input change', e => { line[field] = e.target.value; })
+                ));
+            };
+            Object.entries(DIRECTION_FIELDS).forEach(([field, [label, example, max]]) => {
+                const long = max > 100;
+                add(field, long ? 'col-md-6' : 'col-6 col-md-3', label,
+                    $(long ? '<textarea class="form-control form-control-sm" rows="2" dir="auto">' : '<input type="text" class="form-control form-control-sm" dir="auto" autocomplete="off">')
+                        .attr({ maxlength: max, placeholder: example, list: long ? null : `choices-${field}` }));
+                if (field === 'duration') {
+                    const start = $('<select class="form-select form-select-sm">');
+                    START_CHOICES.forEach(([days, text]) => start.append(new Option(text, days)));
+                    add('start_after_days', 'col-6 col-md-3', @json($ar ? 'بداية العلاج' : 'When to start'), start);
+                }
+            });
+            const box = $('<details>').prop('open', !!line.directionsOpen)
+                .on('toggle', e => { line.directionsOpen = e.target.open; })
+                .append($('<summary>').text(DIRECTIONS_TITLE), grid);
+
+            return $('<tr class="offer-directions">').append($('<td colspan="7" data-label="">').append(box));
+        }
+
         function renderOfferLines() {
             const container = $('#offerLinesContainer').empty();
             const pendingSelects = [];
@@ -1319,7 +1384,7 @@
                     const row = $('<tr class="offer-line">');
                     // Medicines are searched live (the whole catalogue used to be
                     // rendered into every line's dropdown).
-                    const medSelect = $('<select class="form-select form-select-sm">')
+                    const medSelect = $('<select class="form-select form-select-sm" required>')
                         .attr('name', `offer_lines[${i}][medicine_id]`)
                         .attr('id', `medicine_select_${i}`)
                         .attr('aria-label', L.medicine);
@@ -1347,7 +1412,7 @@
                             .on('input', e => { line.price = e.target.value; updateTotal(); })
                     ));
                     row.append($('<td class="text-center" data-label="">').append($('<button type="button" class="btn btn-outline-danger btn-sm">' + L.remove + '</button>').click(() => { offerLines.splice(i, 1); renderOfferLines(); })));
-                    tbody.append(row);
+                    tbody.append(row, directionsRow(line, i));
                     // Set up once the table is in the page (looking it up by id
                     // before that found nothing, so select2 never attached).
                     pendingSelects.push(() => medSelect.select2({

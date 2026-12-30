@@ -52,12 +52,7 @@
 							</div>
 							<div class="text-xs text-slate-500 mt-0.5">{{ $req->created_at?->diffForHumans() }}</div>
 							@php
-								$flags = array_filter([
-									$req->pregnant ? ($l ? 'حامل' : 'Pregnant') : null,
-									$req->diabetic ? ($l ? 'سكر' : 'Diabetic') : null,
-									$req->heart_patient ? ($l ? 'قلب' : 'Heart') : null,
-									$req->high_blood_pressure ? ($l ? 'ضغط' : 'Blood pressure') : null,
-								]);
+								$flags = $req->conditionLabels();
 							@endphp
 							@if($flags)
 								<div class="flex flex-wrap gap-1 mt-1">

@@ -39,7 +39,7 @@
 		<thead><tr><th>{{ $l ? 'الصنف' : 'Item' }}</th><th>{{ $l ? 'الكمية' : 'Quantity' }}</th><th>{{ $l ? 'السعر' : 'Price' }}</th><th>{{ $l ? 'الإجمالي' : 'Total' }}</th></tr></thead>
 		<tbody>
 			@foreach($order->lines as $line)
-				<tr><td><bdi>{{ $line->medicine->name ?? '—' }}</bdi></td><td>{{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }}</td><td>{{ number_format((float) $line->price, 2) }}</td><td>{{ number_format($line->price * $line->quantity, 2) }}</td></tr>
+				<tr><td><bdi>{{ $line->medicine->name ?? '—' }}</bdi>@include('partials.medicine-directions')</td><td>{{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }}</td><td>{{ number_format((float) $line->price, 2) }}</td><td>{{ number_format($line->price * $line->quantity, 2) }}</td></tr>
 			@endforeach
 			@if((float) $order->offer?->visit_price > 0)
 				<tr><td colspan="3">{{ $l ? 'التوصيل' : 'Delivery' }}</td><td>{{ number_format((float) $order->offer->visit_price, 2) }}</td></tr>

@@ -88,7 +88,7 @@ class OfferAcceptance
                     // order_lines.unit is NOT NULL; offer lines may leave it empty.
                     'unit' => $line->unit ?: ($isLab ? 'test' : 'box'),
                     'price' => $line->price,
-                ]);
+                ] + $line->only(OrderLine::DIRECTIONS));
             }
 
             return $order;

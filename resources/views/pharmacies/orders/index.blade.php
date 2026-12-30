@@ -75,12 +75,7 @@
 										@if($addressText)
 											<div class="text-xs text-slate-500 mt-0.5 max-w-[16rem]">📍 <bdi>{{ $addressText }}</bdi></div>
 										@endif
-										@foreach(array_filter([
-											$order->request?->pregnant ? ($l ? 'حامل' : 'Pregnant') : null,
-											$order->request?->diabetic ? ($l ? 'سكر' : 'Diabetic') : null,
-											$order->request?->heart_patient ? ($l ? 'قلب' : 'Heart') : null,
-											$order->request?->high_blood_pressure ? ($l ? 'ضغط' : 'Blood pressure') : null,
-										]) as $flag)
+										@foreach($order->request?->conditionLabels() ?? [] as $flag)
 											<span class="inline-block px-1.5 py-0.5 mt-1 text-[11px] rounded bg-red-50 text-red-700">{{ $flag }}</span>
 										@endforeach
 										@if($order->request?->note)
@@ -96,7 +91,7 @@
 												<summary class="cursor-pointer text-xs text-slate-500 hover:text-primary list-none">{{ $l ? 'المحتويات' : 'Items' }} ({{ $order->lines->count() }}) ▾</summary>
 												<ul class="mt-1 space-y-0.5 text-xs text-slate-700">
 													@foreach($order->lines as $line)
-														<li><bdi>{{ $line->medicine->name ?? '—' }}</bdi> — {{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }} × {{ number_format((float) $line->price, 2) }}</li>
+														<li><bdi>{{ $line->medicine->name ?? '—' }}</bdi> — {{ $line->quantity }} {{ \App\Models\OrderLine::unitLabel($line->unit) }} × {{ number_format((float) $line->price, 2) }}@include('partials.medicine-directions')</li>
 													@endforeach
 													@if((float) $order->offer?->visit_price > 0)
 														<li>{{ $l ? 'التوصيل' : 'Delivery' }} — {{ number_format((float) $order->offer->visit_price, 2) }}</li>

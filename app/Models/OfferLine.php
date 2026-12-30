@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasMedicineDirections;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class OfferLine extends Model
 {
-    use HasFactory;
+    use HasFactory, HasMedicineDirections;
 
     protected $fillable = [
         'offer_id',

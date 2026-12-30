@@ -146,7 +146,7 @@ class ClientOfferController extends Controller
                                     'quantity' => $line->quantity,
                                     'unit' => $line->unit,
                                     'price' => $line->price ?? 0,
-                                ];
+                                ] + $line->only($line::DIRECTIONS);
                             }
                         }),
                         'created_at' => $offer->created_at->format('Y-m-d H:i:s'),
