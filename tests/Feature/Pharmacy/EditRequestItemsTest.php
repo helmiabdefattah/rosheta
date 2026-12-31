@@ -3,6 +3,8 @@
 namespace Tests\Feature\Pharmacy;
 
 use App\Models\ClientRequest;
+use App\Models\MedicalTest;
+use App\Models\Offer;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -10,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\BuildsPharmacyWorld;
 use Tests\TestCase;
 
-/** The patient sees what they asked for, and can change it until a pharmacy has priced it. */
+/** The patient sees what they asked for, and can change it until a pharmacy or lab has priced it. */
 class EditRequestItemsTest extends TestCase
 {
     use BuildsPharmacyWorld, DatabaseTransactions;
@@ -99,6 +101,32 @@ class EditRequestItemsTest extends TestCase
 
         $offer->update(['status' => 'rejected']);
         $edit()->assertSee('name="edit_items"', false);
+    }
+
+    public function test_lab_requests_change_the_same_way_until_a_lab_offers(): void
+    {
+        foreach (['test', 'radiology'] as $type) {
+            [$old, $new] = array_map(fn ($name) => MedicalTest::create(['type' => $type, 'test_name_en' => "$name $type", 'test_name_ar' => $name]), ['Old', 'New']);
+            $this->request = ClientRequest::create(['client_id' => $this->client->id, 'type' => $type, 'status' => 'pending', 'images' => ['one.jpg']]);
+            $this->request->lines()->create(['item_type' => $type, 'medical_test_id' => $old->id, 'quantity' => 1]);
+            $edit = fn () => $this->actingAs($this->client, 'client')->get(route('client.requests.pharmacy-lab.edit', $this->request))->assertOk();
+            $edit()->assertSee("Old $type")->assertSee('name="edit_items"', false);
+
+            // No address: it is only needed for a home visit.
+            $this->save(['edit_items' => 1, 'client_address_id' => null, 'remove_images' => ['one.jpg'],
+                'tests' => [['test_id' => $old->id], ['test_id' => ''], ['test_id' => $new->id]]])
+                ->assertSessionHasNoErrors()->assertSessionHas('success');
+            $lines = $this->request->lines()->orderBy('id')->get();
+            $this->assertSame([$old->id, $new->id], $lines->pluck('medical_test_id')->all());
+            $this->assertSame([$type, 1], [$lines[1]->item_type, (int) $lines[1]->quantity]);
+            $this->assertSame([], $this->images());
+            $this->save(['edit_items' => 1, 'tests' => []])->assertSessionHasErrors('items');
+
+            Offer::create(['client_request_id' => $this->request->id, 'user_id' => $this->makeAdmin()->id, 'status' => 'pending', 'total_price' => 10, 'request_type' => $type]);
+            $edit()->assertDontSee('name="edit_items"', false);
+            $this->save(['edit_items' => 1, 'tests' => [['test_id' => $old->id]]])->assertSessionHas('error');
+            $this->assertSame(2, $this->request->lines()->count());
+        }
     }
 
     public function test_only_the_owner_edits(): void
