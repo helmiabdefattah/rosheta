@@ -6,13 +6,43 @@
 
 @section('title', $isAr ? 'تعديل الطلب' : 'Edit request')
 @section('page-title', $isAr ? 'تعديل الطلب' : 'Edit request')
-@section('page-description', $isAr ? 'تحديث الملاحظات والعنوان والتأمين (الطلب قيد الانتظار فقط)' : 'Update notes, address, and insurance (pending requests only)')
+@section('page-description', $canEditItems ? ($isAr ? 'غيّر الأدوية أو الصور أو العنوان قبل وصول أول عرض' : 'Change the medicines, photos or address before the first offer arrives') : ($isAr ? 'تحديث الملاحظات والعنوان والتأمين (الطلب قيد الانتظار فقط)' : 'Update notes, address, and insurance (pending requests only)'))
 
 @section('content')
 <div class="max-w-3xl mx-auto">
-	<form method="POST" action="{{ route('client.requests.pharmacy-lab.update', $requestModel) }}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-6">
+	<form method="POST" action="{{ route('client.requests.pharmacy-lab.update', $requestModel) }}" enctype="multipart/form-data" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-6">
 		@csrf
 		@method('PUT')
+
+		@if($canEditItems)
+			<input type="hidden" name="edit_items" value="1">
+			@if($errors->hasAny(['items', 'medicines', 'medicines.*']))
+				<p role="alert" class="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800">{{ $errors->first('items') ?: ($errors->first('medicines') ?: $errors->first('medicines.*')) }}</p>
+			@endif
+
+			@include('client.medicine-requests.partials.medicine-picker', ['lines' => $requestModel->lines])
+
+			<div>
+				<h3 class="text-lg font-semibold text-gray-800 mb-4">{{ $isAr ? 'صور الروشتة الطبية' : 'Prescription Images' }}</h3>
+				@if($requestModel->images)
+					<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+						@foreach($requestModel->images as $image)
+							<div>
+								@include('client.requests.partials.photo', ['image' => $image, 'number' => $loop->iteration])
+								<label class="flex items-center gap-2 min-h-[2.75rem] text-sm text-red-700">
+									<input type="checkbox" name="remove_images[]" value="{{ basename($image) }}" class="rounded border-gray-300" @checked(in_array(basename($image), (array) old('remove_images', []), true))>
+									{{ $isAr ? 'حذف الصورة '.$loop->iteration : 'Remove photo '.$loop->iteration }}
+								</label>
+							</div>
+						@endforeach
+					</div>
+				@endif
+				<x-photo-upload id="images" name="images[]" multiple />
+				@error('images.*')
+					<p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+				@enderror
+			</div>
+		@endif
 
 		<div>
 			<label class="block text-sm font-medium text-gray-700 mb-2">{{ $isAr ? 'ملاحظات' : 'Notes' }}</label>
@@ -81,9 +111,15 @@
 			</label>
 		</div>
 
-		<p class="text-xs text-gray-500">
-			{{ $isAr ? 'لا يمكن تعديل قائمة الأدوية أو التحاليل من هنا؛ يمكنك حذف الطلب وإنشاء طلب جديد إذا لزم.' : 'Medicine/test line items cannot be changed here; delete this request and create a new one if needed.' }}
-		</p>
+		@unless($canEditItems)
+			<p class="text-xs text-gray-500">
+				@if($requestModel->type === 'medicine')
+					{{ $isAr ? 'وصلك عرض على هذا الطلب، لذلك لا يمكن تغيير الأدوية أو الصور. ارفض العرض أولًا، أو احذف الطلب وأنشئ طلبًا جديدًا.' : 'You already have an offer on this request, so the medicines and photos cannot be changed. Reject the offer first, or delete this request and create a new one.' }}
+				@else
+					{{ $isAr ? 'لا يمكن تعديل قائمة التحاليل من هنا؛ يمكنك حذف الطلب وإنشاء طلب جديد إذا لزم.' : 'Test items cannot be changed here; delete this request and create a new one if needed.' }}
+				@endif
+			</p>
+		@endunless
 
 		<div class="flex flex-wrap gap-3 justify-end pt-4 border-t border-gray-200">
 			<a href="{{ route('client.requests.pharmacy-lab.show', $requestModel) }}" class="px-5 py-2.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm">
