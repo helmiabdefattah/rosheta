@@ -12,7 +12,7 @@ class PharmacyController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Pharmacy::with(['user', 'area.city.governorate'])->orderByDesc('id');
+        $query = Pharmacy::with(['user', 'area.city.governorate'])->withCount('users')->orderByDesc('id');
 
         if ($request->filled('search')) {
             $term = '%' . $request->string('search') . '%';

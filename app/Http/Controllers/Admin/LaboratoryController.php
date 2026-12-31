@@ -17,7 +17,7 @@ class LaboratoryController extends Controller
             $type = 'all';
         }
 
-        $query = Laboratory::with(['user', 'area.city.governorate'])->orderByDesc('id');
+        $query = Laboratory::with(['user', 'area.city.governorate'])->withCount('users')->orderByDesc('id');
 
         if ($type === 'test') {
             $query->where('type', 'test');

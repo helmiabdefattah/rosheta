@@ -46,6 +46,12 @@ class Laboratory extends Model implements HasMedia
 		return $this->belongsTo(User::class);
 	}
 
+	/** Everyone who may sign in for the lab, the owner included. */
+	public function users(): HasMany
+	{
+		return $this->hasMany(User::class);
+	}
+
 	public function area(): BelongsTo
 	{
 		return $this->belongsTo(Area::class);

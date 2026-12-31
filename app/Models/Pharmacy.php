@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pharmacy extends Model
 {
@@ -74,6 +75,12 @@ class Pharmacy extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Everyone who may sign in for the pharmacy, the owner included. */
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
     }
 
     /**
