@@ -25,6 +25,10 @@ class LaboratoryController extends Controller
             $query->where('type', 'radiology');
         }
 
+        if ($request->boolean('no_login')) {
+            $query->doesntHave('users');
+        }
+
         if ($request->filled('search')) {
             $term = '%' . $request->string('search') . '%';
             $query->where(function ($q) use ($term) {

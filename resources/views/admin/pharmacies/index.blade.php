@@ -23,9 +23,10 @@
                        placeholder="{{ $l ? 'المعرف، الاسم، الهاتف، البريد، المنطقة…' : 'ID, name, phone, email, area…' }}"
                        class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary/30 focus:border-primary">
             </div>
+            @include('admin.providers.no-login-filter')
             <div class="flex gap-2 w-full sm:w-auto">
                 <button type="submit" class="flex-1 sm:flex-none px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:opacity-90">{{ $l ? 'بحث' : 'Search' }}</button>
-                @if(request()->filled('search'))
+                @if(request()->filled('search') || request()->boolean('no_login'))
                     <a href="{{ route('admin.pharmacies.index') }}" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm text-center">{{ $l ? 'مسح' : 'Clear' }}</a>
                 @endif
             </div>
