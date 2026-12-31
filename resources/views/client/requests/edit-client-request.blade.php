@@ -6,7 +6,7 @@
 
 @section('title', $isAr ? 'تعديل الطلب' : 'Edit request')
 @section('page-title', $isAr ? 'تعديل الطلب' : 'Edit request')
-@section('page-description', $canEditItems ? ($isAr ? 'غيّر الأدوية أو الصور أو العنوان قبل وصول أول عرض' : 'Change the medicines, photos or address before the first offer arrives') : ($isAr ? 'تحديث الملاحظات والعنوان والتأمين (الطلب قيد الانتظار فقط)' : 'Update notes, address, and insurance (pending requests only)'))
+@section('page-description', $canEditItems ? ($isAr ? 'غيّر المطلوب أو الصور أو العنوان قبل وصول أول عرض' : 'Change the items, photos or address before the first offer arrives') : ($isAr ? 'تحديث الملاحظات والعنوان والتأمين (الطلب قيد الانتظار فقط)' : 'Update notes, address, and insurance (pending requests only)'))
 
 @section('content')
 <div class="max-w-3xl mx-auto">
@@ -16,11 +16,15 @@
 
 		@if($canEditItems)
 			<input type="hidden" name="edit_items" value="1">
-			@if($errors->hasAny(['items', 'medicines', 'medicines.*']))
-				<p role="alert" class="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800">{{ $errors->first('items') ?: ($errors->first('medicines') ?: $errors->first('medicines.*')) }}</p>
+			@if($errors->hasAny(['items', 'medicines', 'medicines.*', 'tests', 'tests.*']))
+				<p role="alert" class="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800">{{ collect(['items', 'medicines', 'medicines.*', 'tests', 'tests.*'])->map(fn ($key) => $errors->first($key))->first(fn ($message) => filled($message)) }}</p>
 			@endif
 
-			@include('client.medicine-requests.partials.medicine-picker', ['lines' => $requestModel->lines])
+			@if($requestModel->type === 'medicine')
+				@include('client.medicine-requests.partials.medicine-picker', ['lines' => $requestModel->lines])
+			@else
+				@include('client.test-requests.partials.test-picker', ['type' => $requestModel->type, 'lines' => $requestModel->lines])
+			@endif
 
 			<div>
 				<h3 class="text-lg font-semibold text-gray-800 mb-4">{{ $isAr ? 'صور الروشتة الطبية' : 'Prescription Images' }}</h3>
@@ -113,11 +117,7 @@
 
 		@unless($canEditItems)
 			<p class="text-xs text-gray-500">
-				@if($requestModel->type === 'medicine')
-					{{ $isAr ? 'وصلك عرض على هذا الطلب، لذلك لا يمكن تغيير الأدوية أو الصور. ارفض العرض أولًا، أو احذف الطلب وأنشئ طلبًا جديدًا.' : 'You already have an offer on this request, so the medicines and photos cannot be changed. Reject the offer first, or delete this request and create a new one.' }}
-				@else
-					{{ $isAr ? 'لا يمكن تعديل قائمة التحاليل من هنا؛ يمكنك حذف الطلب وإنشاء طلب جديد إذا لزم.' : 'Test items cannot be changed here; delete this request and create a new one if needed.' }}
-				@endif
+				{{ $isAr ? 'وصلك عرض على هذا الطلب، لذلك لا يمكن تغيير المطلوب أو الصور. ارفض العرض أولًا، أو احذف الطلب وأنشئ طلبًا جديدًا.' : 'You already have an offer on this request, so the items and photos cannot be changed. Reject the offer first, or delete this request and create a new one.' }}
 			</p>
 		@endunless
 

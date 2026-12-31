@@ -31,10 +31,10 @@ class ClientMyRequestsController extends Controller
         return $r->status === 'pending';
     }
 
-    /** The medicines and photos: only until a pharmacy has priced them. */
+    /** The medicines or tests, and the photos: only until a pharmacy or lab has priced them. */
     private function canEditItems(ClientRequest $r): bool
     {
-        return $r->type === 'medicine' && $r->status === 'pending'
+        return in_array($r->type, ['medicine', 'test', 'radiology'], true) && $r->status === 'pending'
             && ! $r->offers()->whereIn('status', ['pending', 'accepted'])->exists();
     }
 
@@ -196,17 +196,20 @@ class ClientMyRequestsController extends Controller
         abort_unless($client && (int) $clientRequest->client_id === (int) $client->id, 403);
         abort_unless($this->canMutateClientRequest($clientRequest), 403);
 
-        // The form says when it showed the medicines, so an older page cannot empty them.
+        // The form says when it showed the items, so an older page cannot empty them.
         $editItems = $request->boolean('edit_items');
+        [$list, $idField, $table, $column] = $clientRequest->type === 'medicine'
+            ? ['medicines', 'medicine_id', 'medicines', 'medicine_id']
+            : ['tests', 'test_id', 'medical_tests', 'medical_test_id'];
         if ($editItems) {
             // Rows left empty are ignored, as on the new request page.
-            $request->merge(['medicines' => collect($request->input('medicines', []))
-                ->filter(fn ($row) => filled($row['medicine_id'] ?? null))->values()->all()]);
+            $request->merge([$list => collect($request->input($list, []))
+                ->filter(fn ($row) => filled($row[$idField] ?? null))->values()->all()]);
         }
 
         $validated = $request->validate([
-            'medicines' => 'nullable|array',
-            'medicines.*.medicine_id' => 'required|integer|exists:medicines,id',
+            $list => 'nullable|array',
+            "$list.*.$idField" => "required|integer|exists:$table,id",
             'medicines.*.quantity' => 'required|integer|min:1',
             'medicines.*.unit' => 'nullable|string|max:20',
             'images' => 'nullable|array',
@@ -225,10 +228,10 @@ class ClientMyRequestsController extends Controller
         ]);
 
         $keptImages = array_values(array_diff(array_map('basename', $clientRequest->images), $validated['remove_images'] ?? []));
-        if ($editItems && empty($validated['medicines']) && ! $keptImages && ! $request->hasFile('images')) {
+        if ($editItems && empty($validated[$list]) && ! $keptImages && ! $request->hasFile('images')) {
             return back()->withInput()->withErrors(['items' => app()->getLocale() === 'ar'
-                ? 'أضف دواءً واحدًا على الأقل أو صورة للروشتة.'
-                : 'Add at least one medicine or a prescription photo.']);
+                ? 'أضف صنفًا واحدًا على الأقل أو صورة للروشتة.'
+                : 'Add at least one item or a prescription photo.']);
         }
 
         $insuranceCompanyId = $validated['insurance_company_id'] ?? null;
@@ -247,7 +250,7 @@ class ClientMyRequestsController extends Controller
             );
         }
 
-        $saved = DB::transaction(function () use ($request, $clientRequest, $validated, $insuranceCompanyId, $editItems, $keptImages) {
+        $saved = DB::transaction(function () use ($request, $clientRequest, $validated, $insuranceCompanyId, $editItems, $keptImages, $list, $idField, $column) {
             // An offer may have arrived while the patient was editing.
             if ($editItems && ! $this->canEditItems(ClientRequest::lockForUpdate()->findOrFail($clientRequest->id))) {
                 return false;
@@ -268,11 +271,11 @@ class ClientMyRequestsController extends Controller
             if ($editItems) {
                 $clientRequest->lines()->delete();
                 $clientRequest->lines()->createMany(array_map(fn ($row) => [
-                    'item_type' => 'medicine',
-                    'medicine_id' => $row['medicine_id'],
-                    'quantity' => $row['quantity'],
+                    'item_type' => $clientRequest->type,
+                    $column => $row[$idField],
+                    'quantity' => $row['quantity'] ?? 1,
                     'unit' => $row['unit'] ?? null,
-                ], $validated['medicines'] ?? []));
+                ], $validated[$list] ?? []));
             }
 
             return true;
@@ -281,8 +284,8 @@ class ClientMyRequestsController extends Controller
             return redirect()
                 ->route('client.requests.pharmacy-lab.show', $clientRequest)
                 ->with('error', app()->getLocale() === 'ar'
-                    ? 'لم يُحفظ التعديل: وصلك عرض على هذا الطلب. ارفض العرض أولًا إذا أردت تغيير الأدوية.'
-                    : 'Not saved: an offer arrived on this request. Reject it first if you want to change the medicines.');
+                    ? 'لم يُحفظ التعديل: وصلك عرض على هذا الطلب. ارفض العرض أولًا إذا أردت تغيير المطلوب.'
+                    : 'Not saved: an offer arrived on this request. Reject it first if you want to change the items.');
         }
         if ($clientRequest->wasChanged()) {
             $this->tellProviders($clientRequest);
