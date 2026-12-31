@@ -89,6 +89,7 @@
         </div>
     @endif
 
+    <div class="mb-3">@include('admin.providers.no-login', ['provider' => $laboratory, 'type' => 'laboratories'])</div>
     <form action="{{ route('admin.laboratories.update', $laboratory) }}" method="POST" id="laboratory-edit-form">
         @csrf
         @method('PUT')

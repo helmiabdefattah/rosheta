@@ -70,6 +70,7 @@
                         <div class="min-w-0">
                             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">#{{ $laboratory->id }}</p>
                             <p class="text-lg font-bold text-slate-900">{{ $laboratory->name }}</p>
+                            @include('admin.providers.no-login', ['provider' => $laboratory, 'type' => 'laboratories'])
                         </div>
                         <span class="shrink-0 px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700">{{ $typeLabel }}</span>
                     </div>
@@ -136,7 +137,7 @@
                         @endphp
                         <tr class="hover:bg-slate-50">
                             <td class="px-4 py-3 text-sm font-medium text-slate-800">#{{ $laboratory->id }}</td>
-                            <td class="px-4 py-3 text-sm text-slate-700">{{ $laboratory->name }}</td>
+                            <td class="px-4 py-3 text-sm text-slate-700">{{ $laboratory->name }}@include('admin.providers.no-login', ['provider' => $laboratory, 'type' => 'laboratories'])</td>
                             <td class="px-4 py-3 text-sm text-slate-600">{{ $typeLabel }}</td>
                             <td class="px-4 py-3 text-sm text-slate-700">{{ $laboratory->user->name ?? '—' }}</td>
                             <td class="px-4 py-3 text-sm text-slate-700">{{ $areaLabel }}</td>

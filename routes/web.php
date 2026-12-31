@@ -458,6 +458,12 @@ Route::middleware([
     // Pharmacies
     Route::resource('pharmacies', App\Http\Controllers\Admin\PharmacyController::class);
 
+    // A login for a pharmacy or lab that was added without one
+    Route::get('/{type}/{id}/account/create', [App\Http\Controllers\Admin\ProviderAccountController::class, 'create'])
+        ->whereIn('type', ['pharmacies', 'laboratories'])->whereNumber('id')->name('providers.account.create');
+    Route::post('/{type}/{id}/account', [App\Http\Controllers\Admin\ProviderAccountController::class, 'store'])
+        ->whereIn('type', ['pharmacies', 'laboratories'])->whereNumber('id')->name('providers.account.store');
+
     // Laboratories
     Route::get('/laboratories', [App\Http\Controllers\Admin\LaboratoryController::class, 'index'])->name('laboratories.index');
     Route::get('/laboratories/create', [App\Http\Controllers\Admin\LaboratoryController::class, 'create'])->name('laboratories.create');

@@ -49,6 +49,7 @@
                     <div class="mb-3">
                         <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">#{{ $pharmacy->id }}</p>
                         <p class="text-lg font-bold text-slate-900">{{ $pharmacy->name }}</p>
+                        @include('admin.providers.no-login', ['provider' => $pharmacy, 'type' => 'pharmacies'])
                     </div>
                     <dl class="space-y-2 text-sm">
                         <div class="flex justify-between gap-3 border-b border-slate-100 pb-2">
@@ -101,7 +102,7 @@
                         @endphp
                         <tr class="hover:bg-slate-50">
                             <td class="px-4 py-3 text-sm font-medium text-slate-800">#{{ $pharmacy->id }}</td>
-                            <td class="px-4 py-3 text-sm text-slate-700">{{ $pharmacy->name }}</td>
+                            <td class="px-4 py-3 text-sm text-slate-700">{{ $pharmacy->name }}@include('admin.providers.no-login', ['provider' => $pharmacy, 'type' => 'pharmacies'])</td>
                             <td class="px-4 py-3 text-sm text-slate-700">{{ $pharmacy->phone ?? '—' }}</td>
                             <td class="px-4 py-3 text-sm text-slate-700">{{ $areaLabel }}</td>
                             <td class="px-4 py-3 text-sm">

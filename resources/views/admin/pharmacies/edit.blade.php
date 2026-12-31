@@ -17,6 +17,7 @@
 
 @section('content')
 <div class="max-w-4xl mx-auto pb-6 max-lg:pb-28">
+    <div class="mb-4">@include('admin.providers.no-login', ['provider' => $pharmacy, 'type' => 'pharmacies'])</div>
     <form id="pharmacy-form" action="{{ route('admin.pharmacies.update', $pharmacy) }}" method="POST">
         @csrf
         @method('PUT')
