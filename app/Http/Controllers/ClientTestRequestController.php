@@ -7,10 +7,7 @@ use App\Models\ClientRequest;
 use App\Models\ClientRequestLine;
 use App\Models\MedicalTest;
 use App\Models\InsuranceCompany;
-use App\Models\User;
-use App\Notifications\NewClientRequestNotification;
 use App\Services\NewRequestNotifier;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -210,37 +207,9 @@ class ClientTestRequestController extends Controller
             return $clientRequest;
         });
 
-        // Notify related providers
-        try {
-            if ($clientRequest->type === 'medicine') {
-                NewRequestNotifier::pharmacies($clientRequest);
-            // If request is for a specific provider, only notify that provider
-            } elseif ($clientRequest->model_type && $clientRequest->model_id) {
-                if ($clientRequest->model_type === 'App\Models\Laboratory') {
-                    $laboratory = \App\Models\Laboratory::find($clientRequest->model_id);
-                    if ($laboratory && $laboratory->user) {
-                        $laboratory->user->notify(new NewClientRequestNotification($clientRequest));
-                    }
-                }
-            } else {
-                // Notify all active providers (original behavior)
-                $type = $clientRequest->type; // 'test' or 'radiology'
-                $labUsers = User::whereNotNull('laboratory_id')
-                    ->whereHas('laboratory', function($q) use($type) {
-                        $q->where(function($qt) use ($type) {
-                            $qt->where('type', 'both')
-                              ->orWhere('type', $type);
-                        })->where('is_active', true);
-                    })
-                    ->get();
-                
-                if ($labUsers->count() > 0) {
-                    Notification::send($labUsers, new NewClientRequestNotification($clientRequest));
-                }
-            }
-        } catch (\Exception $e) {
-            \Log::error('Notification failed for client test request: ' . $e->getMessage());
-        }
+        $clientRequest->type === 'medicine'
+            ? NewRequestNotifier::pharmacies($clientRequest)
+            : NewRequestNotifier::labs($clientRequest);
 
         return redirect()
             ->route('client.dashboard')

@@ -264,21 +264,29 @@ class ClientMyRequestsController extends Controller
                 'diabetic' => $request->boolean('diabetic'),
                 'heart_patient' => $request->boolean('heart_patient'),
                 'high_blood_pressure' => $request->boolean('high_blood_pressure'),
-            ] + ($editItems ? ['images' => [
-                ...$keptImages,
-                ...array_map(fn ($file) => basename($file->store('requests', 'public')), $request->file('images', [])),
-            ]] : []));
+            ]);
+            $changed = $clientRequest->wasChanged();
             if ($editItems) {
-                $clientRequest->lines()->delete();
-                $clientRequest->lines()->createMany(array_map(fn ($row) => [
+                $newImages = array_map(fn ($file) => basename($file->store('requests', 'public')), $request->file('images', []));
+                if ($newImages || count($keptImages) !== count($clientRequest->images)) {
+                    $clientRequest->update(['images' => [...$keptImages, ...$newImages]]);
+                    $changed = true;
+                }
+
+                $rows = array_map(fn ($row) => [
                     'item_type' => $clientRequest->type,
-                    $column => $row[$idField],
-                    'quantity' => $row['quantity'] ?? 1,
+                    $column => (int) $row[$idField],
+                    'quantity' => (int) ($row['quantity'] ?? 1),
                     'unit' => $row['unit'] ?? null,
-                ], $validated[$list] ?? []));
+                ], $validated[$list] ?? []);
+                if ($rows != $clientRequest->lines()->orderBy('id')->get()->map->only(['item_type', $column, 'quantity', 'unit'])->all()) {
+                    $clientRequest->lines()->delete();
+                    $clientRequest->lines()->createMany($rows);
+                    $changed = true;
+                }
             }
 
-            return true;
+            return $changed ? 'changed' : 'same';
         });
         if (! $saved) {
             return redirect()
@@ -287,8 +295,8 @@ class ClientMyRequestsController extends Controller
                     ? 'لم يُحفظ التعديل: وصلك عرض على هذا الطلب. ارفض العرض أولًا إذا أردت تغيير المطلوب.'
                     : 'Not saved: an offer arrived on this request. Reject it first if you want to change the items.');
         }
-        if ($clientRequest->wasChanged()) {
-            $this->tellProviders($clientRequest);
+        if ($saved === 'changed') {
+            NewRequestNotifier::edited($clientRequest);
         }
 
         return redirect()
@@ -302,7 +310,7 @@ class ClientMyRequestsController extends Controller
         abort_unless($client && (int) $clientRequest->client_id === (int) $client->id, 403);
         abort_unless($this->canMutateClientRequest($clientRequest), 403);
 
-        $this->tellProviders($clientRequest, deleted: true);
+        $this->tellProvidersOfDelete($clientRequest);
 
         // A pharmacy cancelled its order and the request opened again: close it, but
         // keep the records the order points to.
@@ -362,12 +370,12 @@ class ClientMyRequestsController extends Controller
                 : 'Sent again as a new request. Check the address and edit it if needed.');
     }
 
-    /** Providers waiting on an offer hear that the request changed or is gone. */
-    private function tellProviders(ClientRequest $clientRequest, bool $deleted = false): void
+    /** Providers waiting on an offer hear that the request is gone. */
+    private function tellProvidersOfDelete(ClientRequest $clientRequest): void
     {
         foreach ($clientRequest->offers()->where('status', 'pending')->get() as $offer) {
             try {
-                Notification::send($offer->providerUsers(), new ClientRequestChangedNotification($offer, $deleted));
+                Notification::send($offer->providerUsers(), new ClientRequestChangedNotification($offer, deleted: true));
             } catch (\Throwable $e) {
                 Log::error('Failed to send ClientRequestChangedNotification', ['offer_id' => $offer->id, 'error' => $e->getMessage()]);
             }
