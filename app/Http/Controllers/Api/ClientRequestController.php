@@ -10,10 +10,7 @@ use App\Models\ClientRequest;
 use App\Models\MedicalTest;
 use App\Models\Medicine;
 use App\Models\Pharmacy;
-use App\Models\User;
-use App\Notifications\NewClientRequestNotification;
 use App\Services\NewRequestNotifier;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -230,29 +227,7 @@ class ClientRequestController extends Controller
             return $requestModel->load(['address.city', 'address.area', 'testLines.medicalTest', 'client']);
         });
 
-        // Notify related laboratories (same city + matching type)
-        try {
-            if (true || ($created->address && $created->address->city_id)) {
-                $type = $created->type; // 'test' or 'radiology'
-                $labUsers = User::whereNotNull('laboratory_id')
-                    // ->whereHas('laboratory.area', function($q) use($created) {
-                    //     $q->where('city_id', $created->address->city_id);
-                    // })
-                    ->whereHas('laboratory', function($q) use($type) {
-                        $q->where(function($qt) use ($type) {
-                            $qt->where('type', 'both')
-                              ->orWhere('type', $type);
-                        })->where('is_active', true);
-                    })
-                    ->get();
-                
-                if ($labUsers->count() > 0) {
-                    Notification::send($labUsers, new NewClientRequestNotification($created));
-                }
-            }
-        } catch (\Exception $e) {
-            \Log::error('Notification failed for new client test request: ' . $e->getMessage());
-        }
+        NewRequestNotifier::labs($created);
 
         return (new ClientRequestResource($created))
             ->additional([
