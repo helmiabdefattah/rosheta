@@ -13,6 +13,10 @@
 		<div class="p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">{{ session('success') }}</div>
 	@endif
 
+	@if(session('error'))
+		<div role="alert" class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">{{ session('error') }}</div>
+	@endif
+
 	<div class="flex flex-wrap gap-2">
 		<a href="{{ route('client.requests.index') }}" class="inline-flex items-center px-4 py-2 rounded-lg bg-gray-100 text-gray-800 text-sm hover:bg-gray-200">
 			{{ $isAr ? '← جميع الطلبات' : '← All requests' }}
@@ -83,11 +87,25 @@
 							@elseif(in_array($line->item_type, ['test', 'radiology'], true) && $line->medicalTest)
 								{{ app()->getLocale() === 'ar' ? ($line->medicalTest->test_name_ar ?? $line->medicalTest->test_name_en) : $line->medicalTest->test_name_en }}
 							@else
-								#{{ $line->id }}
+								{{ $isAr ? 'صنف لم يعد موجودًا في القائمة' : 'An item that is no longer in our list' }} × {{ $line->quantity ?: 1 }}
 							@endif
 						</li>
 					@endforeach
 				</ul>
+			</div>
+		@endif
+
+		@if($requestModel->images)
+			<div>
+				<h3 class="text-sm font-semibold text-gray-700 mb-2">{{ $isAr ? 'الصور المرفقة' : 'Attached photos' }} ({{ count($requestModel->images) }})</h3>
+				@if($requestModel->lines->isEmpty())
+					<p class="text-sm text-gray-600 mb-2">{{ $isAr ? 'أرسلت هذا الطلب بالصور فقط، وسيُقرأ المطلوب منها.' : 'You sent this request as photos only; what you need will be read from them.' }}</p>
+				@endif
+				<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+					@foreach($requestModel->images as $image)
+						@include('client.requests.partials.photo', ['image' => $image, 'number' => $loop->iteration])
+					@endforeach
+				</div>
 			</div>
 		@endif
 	</div>

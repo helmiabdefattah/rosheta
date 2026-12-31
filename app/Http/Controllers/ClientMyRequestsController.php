@@ -31,6 +31,13 @@ class ClientMyRequestsController extends Controller
         return $r->status === 'pending';
     }
 
+    /** The medicines and photos: only until a pharmacy has priced them. */
+    private function canEditItems(ClientRequest $r): bool
+    {
+        return $r->type === 'medicine' && $r->status === 'pending'
+            && ! $r->offers()->whereIn('status', ['pending', 'accepted'])->exists();
+    }
+
     /**
      * Home nursing requests can be changed only while pending (before scheduling/offers finalize flow).
      */
@@ -179,6 +186,7 @@ class ClientMyRequestsController extends Controller
             'requestModel' => $clientRequest,
             'addresses' => $addresses,
             'insuranceCompanies' => $insuranceCompanies,
+            'canEditItems' => $this->canEditItems($clientRequest),
         ]);
     }
 
@@ -188,7 +196,23 @@ class ClientMyRequestsController extends Controller
         abort_unless($client && (int) $clientRequest->client_id === (int) $client->id, 403);
         abort_unless($this->canMutateClientRequest($clientRequest), 403);
 
+        // The form says when it showed the medicines, so an older page cannot empty them.
+        $editItems = $request->boolean('edit_items');
+        if ($editItems) {
+            // Rows left empty are ignored, as on the new request page.
+            $request->merge(['medicines' => collect($request->input('medicines', []))
+                ->filter(fn ($row) => filled($row['medicine_id'] ?? null))->values()->all()]);
+        }
+
         $validated = $request->validate([
+            'medicines' => 'nullable|array',
+            'medicines.*.medicine_id' => 'required|integer|exists:medicines,id',
+            'medicines.*.quantity' => 'required|integer|min:1',
+            'medicines.*.unit' => 'nullable|string|max:20',
+            'images' => 'nullable|array',
+            'images.*' => 'image|max:5120',
+            'remove_images' => 'nullable|array',
+            'remove_images.*' => 'string',
             'note' => 'nullable|string|max:2000',
             // A pharmacy cannot deliver without an address.
             'client_address_id' => ($clientRequest->type === 'medicine' ? 'required' : 'nullable').'|exists:client_addresses,id',
@@ -199,6 +223,13 @@ class ClientMyRequestsController extends Controller
             'heart_patient' => 'nullable|boolean',
             'high_blood_pressure' => 'nullable|boolean',
         ]);
+
+        $keptImages = array_values(array_diff(array_map('basename', $clientRequest->images), $validated['remove_images'] ?? []));
+        if ($editItems && empty($validated['medicines']) && ! $keptImages && ! $request->hasFile('images')) {
+            return back()->withInput()->withErrors(['items' => app()->getLocale() === 'ar'
+                ? 'أضف دواءً واحدًا على الأقل أو صورة للروشتة.'
+                : 'Add at least one medicine or a prescription photo.']);
+        }
 
         $insuranceCompanyId = $validated['insurance_company_id'] ?? null;
         if ($request->filled('insurance_company_name')) {
@@ -216,15 +247,43 @@ class ClientMyRequestsController extends Controller
             );
         }
 
-        $clientRequest->update([
-            'note' => $validated['note'] ?? null,
-            'client_address_id' => $validated['client_address_id'] ?? null,
-            'insurance_company_id' => $insuranceCompanyId,
-            'pregnant' => $request->boolean('pregnant'),
-            'diabetic' => $request->boolean('diabetic'),
-            'heart_patient' => $request->boolean('heart_patient'),
-            'high_blood_pressure' => $request->boolean('high_blood_pressure'),
-        ]);
+        $saved = DB::transaction(function () use ($request, $clientRequest, $validated, $insuranceCompanyId, $editItems, $keptImages) {
+            // An offer may have arrived while the patient was editing.
+            if ($editItems && ! $this->canEditItems(ClientRequest::lockForUpdate()->findOrFail($clientRequest->id))) {
+                return false;
+            }
+
+            $clientRequest->update([
+                'note' => $validated['note'] ?? null,
+                'client_address_id' => $validated['client_address_id'] ?? null,
+                'insurance_company_id' => $insuranceCompanyId,
+                'pregnant' => $request->boolean('pregnant'),
+                'diabetic' => $request->boolean('diabetic'),
+                'heart_patient' => $request->boolean('heart_patient'),
+                'high_blood_pressure' => $request->boolean('high_blood_pressure'),
+            ] + ($editItems ? ['images' => [
+                ...$keptImages,
+                ...array_map(fn ($file) => basename($file->store('requests', 'public')), $request->file('images', [])),
+            ]] : []));
+            if ($editItems) {
+                $clientRequest->lines()->delete();
+                $clientRequest->lines()->createMany(array_map(fn ($row) => [
+                    'item_type' => 'medicine',
+                    'medicine_id' => $row['medicine_id'],
+                    'quantity' => $row['quantity'],
+                    'unit' => $row['unit'] ?? null,
+                ], $validated['medicines'] ?? []));
+            }
+
+            return true;
+        });
+        if (! $saved) {
+            return redirect()
+                ->route('client.requests.pharmacy-lab.show', $clientRequest)
+                ->with('error', app()->getLocale() === 'ar'
+                    ? 'لم يُحفظ التعديل: وصلك عرض على هذا الطلب. ارفض العرض أولًا إذا أردت تغيير الأدوية.'
+                    : 'Not saved: an offer arrived on this request. Reject it first if you want to change the medicines.');
+        }
         if ($clientRequest->wasChanged()) {
             $this->tellProviders($clientRequest);
         }
