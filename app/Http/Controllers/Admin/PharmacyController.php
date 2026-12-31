@@ -14,6 +14,10 @@ class PharmacyController extends Controller
     {
         $query = Pharmacy::with(['user', 'area.city.governorate'])->withCount('users')->orderByDesc('id');
 
+        if ($request->boolean('no_login')) {
+            $query->doesntHave('users');
+        }
+
         if ($request->filled('search')) {
             $term = '%' . $request->string('search') . '%';
             $query->where(function ($q) use ($term) {

@@ -64,6 +64,21 @@ class ProviderLoginTest extends TestCase
     }
 
     #[DataProvider('types')]
+    public function test_the_filter_lists_only_those_without_a_login(string $type, string $model, string $column): void
+    {
+        $model::create(['name' => 'Zeta Without', 'is_active' => true]);
+        $model::create(['name' => 'Other Without', 'is_active' => true]);
+        $with = $model::create(['name' => 'Zeta With', 'is_active' => true]);
+        User::create(['name' => 'Staff', 'email' => 'staff@provider.test', 'password' => 'secret-password', $column => $with->id]);
+
+        $this->actingAs($this->makeAdmin())->get(route("admin.$type.index"))->assertSee('Zeta Without')->assertSee('Zeta With<', false);
+        $this->get(route("admin.$type.index", ['no_login' => 1]))->assertOk()
+            ->assertSee('Zeta Without')->assertSee('Other Without')->assertDontSee('Zeta With<', false);
+        $this->get(route("admin.$type.index", ['no_login' => 1, 'search' => 'Zeta']))
+            ->assertSee('Zeta Without')->assertDontSee('Other Without')->assertDontSee('Zeta With<', false);
+    }
+
+    #[DataProvider('types')]
     public function test_a_second_login_is_refused(string $type, string $model, string $column): void
     {
         $provider = $model::create(['name' => 'Has Login', 'is_active' => true]);

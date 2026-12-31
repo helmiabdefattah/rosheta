@@ -19,11 +19,11 @@
 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 max-lg:overflow-visible lg:overflow-hidden hover:shadow-md transition-shadow duration-300">
     <div class="p-4 sm:p-6 border-b border-slate-100 space-y-4">
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('admin.laboratories.index', array_filter(['search' => request('search')])) }}"
+            <a href="{{ route('admin.laboratories.index', array_filter(['search' => request('search'), 'no_login' => request('no_login')])) }}"
                class="px-4 py-2 rounded-lg text-sm font-medium {{ $type === 'all' ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">{{ $l ? 'الكل' : 'All' }}</a>
-            <a href="{{ route('admin.laboratories.index', array_filter(['type' => 'test', 'search' => request('search')])) }}"
+            <a href="{{ route('admin.laboratories.index', array_filter(['type' => 'test', 'search' => request('search'), 'no_login' => request('no_login')])) }}"
                class="px-4 py-2 rounded-lg text-sm font-medium {{ $type === 'test' ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">{{ $l ? 'معامل التحاليل' : 'Tests' }}</a>
-            <a href="{{ route('admin.laboratories.index', array_filter(['type' => 'radiology', 'search' => request('search')])) }}"
+            <a href="{{ route('admin.laboratories.index', array_filter(['type' => 'radiology', 'search' => request('search'), 'no_login' => request('no_login')])) }}"
                class="px-4 py-2 rounded-lg text-sm font-medium {{ $type === 'radiology' ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">{{ $l ? 'معامل الأشعة' : 'Radiology' }}</a>
         </div>
         <form method="GET" action="{{ route('admin.laboratories.index') }}" class="flex flex-col sm:flex-row gap-3 sm:items-end sm:justify-between">
@@ -36,9 +36,10 @@
                        placeholder="{{ $l ? 'المعرف، الاسم، المستخدم، المنطقة…' : 'ID, name, user, area…' }}"
                        class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary/30 focus:border-primary">
             </div>
+            @include('admin.providers.no-login-filter')
             <div class="flex gap-2 w-full sm:w-auto">
                 <button type="submit" class="flex-1 sm:flex-none px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:opacity-90">{{ $l ? 'بحث' : 'Search' }}</button>
-                @if(request()->filled('search'))
+                @if(request()->filled('search') || request()->boolean('no_login'))
                     <a href="{{ route('admin.laboratories.index', $type === 'all' ? [] : ['type' => $type]) }}" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm text-center">{{ $l ? 'مسح' : 'Clear' }}</a>
                 @endif
             </div>
