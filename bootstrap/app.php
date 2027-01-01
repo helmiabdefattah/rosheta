@@ -55,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
+            \App\Http\Middleware\KeepFlashForNextPage::class,
             \App\Http\Middleware\MostashfaOnClientContext::class,
 
             // Appended last on purpose: it reads the authenticated user and

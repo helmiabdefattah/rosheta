@@ -63,7 +63,7 @@ class RegisterController extends Controller
                 'unique:clients,email',
                 function ($attribute, $value, $fail) use ($emailExistsInUsers) {
                     if ($emailExistsInUsers) {
-                        $fail('The email has already been taken.');
+                        $fail('validation.unique')->translate();
                     }
                 },
             ],
@@ -73,10 +73,8 @@ class RegisterController extends Controller
             'insurance_company_id' => 'nullable|exists:insurance_companies,id',
             'insurance_company_name' => 'nullable|string|max:255',
         ], [
-            'email.unique' => 'The email has already been taken.',
-            'phone_number.unique' => 'The phone number has already been taken.',
-            'governorate_id.required' => 'Please select a governorate.',
-            'city_id.required' => 'Please select a city.',
+            'governorate_id.required' => __('Please select a governorate.'),
+            'city_id.required' => __('Please select a city.'),
         ]);
 
         // Handle insurance company - create new if name provided, otherwise use selected ID
