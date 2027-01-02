@@ -301,7 +301,7 @@ class LaboratoryOfferController extends Controller
             if (auth()->user()->laboratory_id != $offer->laboratory_id) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Unauthorized'
+                    'message' => __('Unauthorized')
                 ], 403);
             }
 
@@ -309,7 +309,7 @@ class LaboratoryOfferController extends Controller
             if ($offer->paid) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Offer is already marked as paid'
+                    'message' => __('Offer is already marked as paid')
                 ]);
             }
 
@@ -357,14 +357,14 @@ class LaboratoryOfferController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Offer marked as paid successfully'
+                'message' => __('Offer marked as paid successfully')
             ]);
 
         } catch (\Exception $e) {
             \Log::error('Error marking offer as paid: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Error updating payment status: ' . $e->getMessage()
+                'message' => __('Error updating payment status: ') . $e->getMessage()
             ], 500);
         }
     }

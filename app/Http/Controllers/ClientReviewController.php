@@ -79,7 +79,7 @@ class ClientReviewController extends Controller
 			'comment' => $validated['comment'] ?? null,
 		]);
 
-		return back()->with('success', 'Thank you for your review.');
+		return back()->with('success', __('Thank you for your review.'));
 	}
 }
 

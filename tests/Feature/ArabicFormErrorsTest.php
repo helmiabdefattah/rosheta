@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Pharmacy;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
 use Tests\Concerns\BuildsPharmacyWorld;
 use Tests\TestCase;
@@ -77,5 +78,21 @@ class ArabicFormErrorsTest extends TestCase
         $this->getJson(route('notifications.unread'))->assertOk();
         $this->get($page)->assertSee('حقل الاسم مطلوب.');
         $this->get($page)->assertDontSee('حقل الاسم مطلوب.');
+    }
+
+    public function test_every_message_from_the_web_code_has_arabic_text(): void
+    {
+        $arabic = json_decode(file_get_contents(lang_path('ar.json')), true);
+        $missing = [];
+        foreach (File::allFiles(app_path('Http')) as $file) {
+            $code = $file->getContents();
+            preg_match_all("/__\('([A-Z][^']+)'/", $code, $translated);
+            preg_match_all("/with\('(?:success|status|info|error)',\s*'([A-Z][^']+)'/", $code, $plain);
+            foreach ([...array_diff($translated[1], array_keys($arabic)), ...$plain[1]] as $message) {
+                $missing[] = $file->getFilename().': '.$message;
+            }
+        }
+
+        $this->assertSame([], $missing);
     }
 }
