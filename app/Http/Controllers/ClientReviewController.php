@@ -28,33 +28,33 @@ class ClientReviewController extends Controller
 
 		// Ensure the offer belongs to this client
 		if (!$offer->request || $offer->request->client_id !== $client->id) {
-			return back()->withErrors(['offer_id' => 'You are not authorized to review this offer.']);
+			return back()->withErrors(['offer_id' => __('You are not authorized to review this offer.')]);
 		}
 
 		// Determine target model and ensure it matches the offer
 		if ($validated['model_type'] === 'laboratory') {
 			if (!in_array($offer->request_type, [Offer::TYPE_TEST, Offer::TYPE_RADIOLOGY])) {
-				return back()->withErrors(['model_type' => 'This offer is not for a laboratory service.']);
+				return back()->withErrors(['model_type' => __('This offer is not for a laboratory service.')]);
 			}
 			if ($offer->laboratory_id != $validated['model_id']) {
-				return back()->withErrors(['model_id' => 'Laboratory does not match the offer.']);
+				return back()->withErrors(['model_id' => __('Laboratory does not match the offer.')]);
 			}
 			// Ensure vendor_status = test_completed
 			if ($offer->vendor_status !== 'test_completed') {
-				return back()->withErrors(['offer_id' => 'You can only review after test completion.']);
+				return back()->withErrors(['offer_id' => __('You can only review after test completion.')]);
 			}
 
 			$reviewableType = Laboratory::class;
 		} else { // pharmacy
 			if ($offer->request_type !== Offer::TYPE_MEDICINE) {
-				return back()->withErrors(['model_type' => 'This offer is not for a pharmacy service.']);
+				return back()->withErrors(['model_type' => __('This offer is not for a pharmacy service.')]);
 			}
 			if ($offer->pharmacy_id != $validated['model_id']) {
-				return back()->withErrors(['model_id' => 'Pharmacy does not match the offer.']);
+				return back()->withErrors(['model_id' => __('Pharmacy does not match the offer.')]);
 			}
 			// Ensure vendor_status = payed
 			if ($offer->vendor_status !== 'payed') {
-				return back()->withErrors(['offer_id' => 'You can only review after payment.']);
+				return back()->withErrors(['offer_id' => __('You can only review after payment.')]);
 			}
 
 			$reviewableType = Pharmacy::class;
@@ -67,7 +67,7 @@ class ClientReviewController extends Controller
 			->where('reviewable_id', $validated['model_id'])
 			->first();
 		if ($existing) {
-			return back()->withErrors(['offer_id' => 'You have already reviewed this service.']);
+			return back()->withErrors(['offer_id' => __('You have already reviewed this service.')]);
 		}
 
 		Review::create([

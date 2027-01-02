@@ -57,7 +57,7 @@ class ClientProfileController extends Controller
                     $existsInUsers = User::where('email', $value)->exists();
 
                     if ($existsInClients || $existsInUsers) {
-                        $fail('The phone number has already been taken.');
+                        $fail('validation.unique')->translate();
                     }
                 },
             ],
@@ -81,16 +81,13 @@ class ClientProfileController extends Controller
 //                    $existsInUsers = User::where('email', $value)->exists();
 
                     if ($existsInClients) {
-                        $fail('The email has already been taken.');
+                        $fail('validation.unique')->translate();
                     }
                 },
             ],
             'insurance_company_id' => 'nullable|exists:insurance_companies,id',
             'insurance_company_name' => 'nullable|string|max:255',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-        ], [
-            'name.required' => 'The name field is required.',
-            'phone_number.required' => 'The phone number field is required.',
         ]);
 
         // Handle insurance company - create new if name provided, otherwise use selected ID

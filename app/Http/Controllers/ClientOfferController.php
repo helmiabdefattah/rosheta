@@ -192,7 +192,7 @@ class ClientOfferController extends Controller
 
         // Ensure offer is pending
         if ($offer->status !== 'pending') {
-            return back()->withErrors(['error' => 'Only pending offers can be rejected.']);
+            return back()->withErrors(['error' => __('Only pending offers can be rejected.')]);
         }
 
         $offer->update(['status' => 'rejected']);

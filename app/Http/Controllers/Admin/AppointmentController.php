@@ -75,7 +75,7 @@ class AppointmentController extends Controller
             $clinicDoctorIds = $clinic->doctor_id ? [$clinic->doctor_id] : [];
         }
         if (!in_array((int) $validated['doctor_id'], array_map('intval', $clinicDoctorIds))) {
-            return back()->withInput()->withErrors(['doctor_id' => 'Doctor does not belong to the selected clinic.']);
+            return back()->withInput()->withErrors(['doctor_id' => __('Doctor does not belong to the selected clinic.')]);
         }
 
         $exists = Appointment::where('clinic_id', $validated['clinic_id'])
@@ -84,7 +84,7 @@ class AppointmentController extends Controller
             ->whereIn('status', ['pending', 'confirmed'])
             ->exists();
         if ($exists) {
-            return back()->withInput()->withErrors(['appointment_time' => 'This slot is already booked.']);
+            return back()->withInput()->withErrors(['appointment_time' => __('This slot is already booked.')]);
         }
 
         Appointment::create([
