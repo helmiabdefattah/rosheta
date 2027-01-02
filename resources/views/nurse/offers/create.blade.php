@@ -23,7 +23,7 @@
                 @endphp
 
                 @if(!$req)
-                    <div class="text-red-600">Request not found.</div>
+                    <div class="text-red-600">{{ __('Request not found.') }}</div>
                 @else
 
                     <!-- Hidden request ID -->
@@ -86,7 +86,7 @@
                         @endif
                         @if($req->preferred_gender)
                             <span class="inline-block mt-2 text-xs px-2 py-1 bg-blue-100 text-blue-800 rounded">
-                            {{ __('Preferred:') }} {{ ucfirst($req->preferred_gender) }}
+                            {{ __('Preferred:') }} {{ __(ucfirst($req->preferred_gender)) }}
                         </span>
                         @endif
                     </div>
