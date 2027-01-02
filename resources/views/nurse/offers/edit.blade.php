@@ -1,4 +1,4 @@
-@extends('nurse.dashboard')
+@extends('nurse.layouts.dashboard')
 
 @section('content')
 	<div class="max-w-2xl mx-auto">
@@ -18,11 +18,17 @@
 			<form method="POST" action="{{ route('nurse.offers.update', $offer) }}" class="space-y-4">
 				@csrf
 				@method('PUT')
+				{{-- Not editable here, but saving clears whatever the form does not send. --}}
+				@foreach($offer->custom_visit_days ?? [] as $day)
+					<input type="hidden" name="custom_visit_days[]" value="{{ $day }}">
+				@endforeach
+				<input type="hidden" name="visit_start_time" value="{{ substr((string) $offer->visit_start_time, 0, 5) }}">
+				<input type="hidden" name="visit_duration" value="{{ $offer->visit_duration }}">
 
 				<div>
 					<label class="block text-sm font-medium text-slate-700 mb-1">{{ __('Request') }}</label>
 					<div class="w-full border rounded-md p-2 bg-slate-50 text-slate-700">
-						#{{ $offer->home_nurse_request_id }} — {{ $offer->request?->service_type }}
+						#{{ $offer->home_nurse_request_id }} — {{ $offer->request?->getTranslatedServiceType() }}
 					</div>
 				</div>
 
@@ -38,8 +44,10 @@
 						<select name="visit_period" class="w-full border rounded-md p-2" required>
 							<option value="daily" @selected($vp==='daily')>{{ __('Daily') }}</option>
 							<option value="every_two_days" @selected($vp==='every_two_days')>{{ __('Every 2 days') }}</option>
-							<option value="once_weekly" @selected($vp==='once_weekly')>{{ __('Once weekly') }}</option>
-							<option value="twice_weekly" @selected($vp==='twice_weekly')>{{ __('Twice weekly') }}</option>
+							<option value="weekly" @selected($vp==='weekly')>{{ __('Weekly') }}</option>
+							@if($offer->visit_period === 'custom')
+								<option value="custom" @selected($vp==='custom')>{{ __('Custom') }}</option>
+							@endif
 						</select>
 					</div>
 					<div>
